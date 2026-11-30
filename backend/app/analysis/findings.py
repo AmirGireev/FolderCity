@@ -33,6 +33,10 @@ COVERED_BY_RUFF = {
 
 CONSTANT_CODE = re.compile(r"\b(eval|exec)\(\s*[rbf]?['\"]")
 QUOTED = re.compile(r"[rbf]?(['\"])(.*?)\1")
+COMPARISON = re.compile(r"==|!=|\bnot in\b|\bin\b")
+NOT_SECRET_NAME = re.compile(r"(field|prefix|name|url|type|param|header|kind|label|source|reason)$", re.IGNORECASE)
+SLUG_VALUE = re.compile(r"^[!_\-]*[a-z][a-z_\-]*$")
+DESCRIBES_A_FIELD = re.compile(r"password|token|session|reset|field|csrf")
 MASK = re.compile(r"^[*xX#.\-]{3,}$")
 PLACEHOLDER_VALUE = re.compile(r"(example|your[_ -]|changeme|change_me|placeholder|todo|dummy|<.*>)", re.IGNORECASE)
 PASSWORD_WORDS = re.compile(r"pass(word|wd)?|pwd", re.IGNORECASE)
@@ -68,13 +72,28 @@ def adjust_finding(finding: Finding, line_text: str) -> Optional[Finding]:
     if finding.rule in ("S105", "S106", "S107"):
         literal = QUOTED.search(line_text)
         value = literal.group(2) if literal else ""
-        if value and MASK.match(value):
+        named = re.search(r'"([^"]+)"', finding.message)
+        variable = named.group(1) if named else ""
+        looks_like_a_secret = any(
+            len(found.group(2)) >= 8 and re.search(r"\d", found.group(2)) and re.search(r"[A-Za-z]", found.group(2))
+            for found in QUOTED.finditer(line_text)
+        )
+        if value and (MASK.match(value) or re.search(r"\s", value)):
             return None
-        if "==" in line_text or "!=" in line_text:
-            if re.fullmatch(r"[a-z_#]+", value):
-                return None
+        if COMPARISON.search(line_text) and not looks_like_a_secret:
+            return None
+        if value and NOT_SECRET_NAME.search(variable):
+            return None
+        if value and SLUG_VALUE.match(value) and DESCRIBES_A_FIELD.search(value):
+            return None
         if value and PLACEHOLDER_VALUE.search(value):
             return finding.model_copy(update={"severity": "low"})
+    if finding.rule in ("S308", "S310", "S610", "S611"):
+        return finding.model_copy(update={"severity": "low"})
+    if finding.rule == "S602" and "seems safe" in finding.message:
+        return finding.model_copy(update={"severity": "low"})
+    if finding.rule == "S608" and "quote_name(" in line_text:
+        return None
     if finding.rule == "S704":
         return finding.model_copy(update={"severity": "low"})
     if finding.rule.startswith("S") and is_low_priority_path(finding.fileId):

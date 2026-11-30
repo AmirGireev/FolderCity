@@ -92,6 +92,12 @@ SAFE = [
     ("javascript download with a root folder", "a.js", "function f(req, res) {\n  res.download(req.params.file, { root: '/files' });\n}\n"),
     ("python redirect to a fixed path", "a.py", "from flask import request, redirect\n\n\ndef f():\n    return redirect('/user/' + request.args['id'])\n"),
     ("github workflow permissions", ".github/workflows/ci.yml", "permissions:\n  id-token: write\n"),
+    ("field name that contains the word password", "a.py", "PASSWORD_FIELD = 'password'\nUNUSABLE_PASSWORD_PREFIX = '!'\nRESET_SESSION_TOKEN = '_password_reset_token'\n"),
+    ("token compared with a word", "a.py", "def f(token):\n    if token == 'keyword':\n        return 1\n    return 0\n"),
+    ("sql with a quoted table name", "a.py", "def f(cursor, ops, table):\n    cursor.execute(f'SELECT * FROM {ops.quote_name(table)}')\n"),
+    ("mark_safe on trusted html", "a.py", "from django.utils.safestring import mark_safe\n\n\ndef f(label):\n    return mark_safe('<b>x</b>')\n"),
+    ("safe filter on a field of the framework", "t.html", "<td>{{ field.contents|safe }}</td>\n"),
+    ("subprocess with a fixed command", "a.py", "import subprocess\n\n\ndef f():\n    return subprocess.run('git log -1', shell=True, capture_output=True)\n"),
     ("demo password in an examples folder", "examples/app.py", "def f(hash):\n    return hash(password='foobar123')\n"),
 ]
 

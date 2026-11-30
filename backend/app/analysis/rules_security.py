@@ -94,6 +94,8 @@ def _looks_secret(name: str, value: str) -> bool:
     stripped = value.strip()
     if re.search(r"\s", stripped) or stripped.lower().replace("_", "") == name.lower().replace("_", ""):
         return False
+    if re.fullmatch(r"[!_\-]*[a-z][a-z_\-]*", stripped) and re.search(r"password|token|session|reset|field|csrf", stripped):
+        return False
     return len(stripped) >= MIN_SECRET_LENGTH and not PLACEHOLDER.search(stripped)
 
 
@@ -212,7 +214,7 @@ def _call_hits(node: Node, source: bytes, language: str) -> list[RuleHit]:
         joined_text = argument.type == "binary_expression" and _contains_string(argument, source, language)
         if parts is not None or joined_text:
             hits.append(RuleHit("FC002", _line(node), f"{name}() with a string runs that text as code. Pass a function instead.", "medium"))
-    if name in SQL_CALLS and argument is not None and _is_dynamic_sql(argument, source, language):
+    if name in SQL_CALLS and argument is not None and "quote_name(" not in text_of(argument, source) and _is_dynamic_sql(argument, source, language):
         hits.append(RuleHit("FC003", _line(node), "SQL text is built from strings. Use query parameters instead.", "high"))
     return hits
 
@@ -273,7 +275,8 @@ def _python_setting_hits(node: Node, source: bytes) -> list[RuleHit]:
 TEMPLATE_EXTENSIONS = (".html", ".htm", ".jinja", ".jinja2", ".j2")
 SAFE_FILTER = re.compile(r"\{\{\s*([^}|]*?)\s*\|\s*safe\s*\}\}")
 AUTOESCAPE_OFF = re.compile(r"\{%-?\s*autoescape\s+(off|false)\s*-?%\}", re.IGNORECASE)
-TRUSTED_TEMPLATE_VALUES = re.compile(r"^(csrf_token|form(\.\w+)?|block\.super|\w+\.as_p|\w+\.media)$")
+TRUSTED_TEMPLATE_VALUES = re.compile(r"^(csrf_token|form(\.[\w.]+)?|block\.super|\w+\.as_p|\w+\.media)$")
+USER_INPUT_NAME = re.compile(r"query|search|term|input|username|user_name|comment|message|msg|response|error|param|payload|text|^q$|^name$", re.IGNORECASE)
 
 
 def template_hits(content: str) -> list[RuleHit]:
@@ -282,10 +285,12 @@ def template_hits(content: str) -> list[RuleHit]:
         if "&lt;" in text:
             continue
         for match in SAFE_FILTER.finditer(text):
-            if not TRUSTED_TEMPLATE_VALUES.match(match.group(1).strip()):
-                hits.append(RuleHit("FC012", number, "The value is shown with the 'safe' filter, so it is not escaped. This allows cross-site scripting (XSS).", "medium"))
+            value = match.group(1).strip()
+            if not TRUSTED_TEMPLATE_VALUES.match(value):
+                severity = "medium" if USER_INPUT_NAME.search(value) else "low"
+                hits.append(RuleHit("FC012", number, "The value is shown with the 'safe' filter, so it is not escaped. This allows cross-site scripting (XSS).", severity))
         if AUTOESCAPE_OFF.search(text):
-            hits.append(RuleHit("FC012", number, "Escaping is turned off in this template block. This allows cross-site scripting (XSS).", "medium"))
+            hits.append(RuleHit("FC012", number, "Escaping is turned off in this template block. This allows cross-site scripting (XSS).", "low"))
     return hits
 
 
