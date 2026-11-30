@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import difflib
+import re
 from collections import Counter
 from dataclasses import dataclass
 from typing import Optional
@@ -38,6 +39,28 @@ class FixResult:
     diff: str = ""
     before: str = ""
     after: str = ""
+
+
+MIN_KEPT_SHARE = 0.5
+STRING_LITERAL = re.compile(r"\"[^\"\n]*\"|'[^'\n]*'")
+IDENTIFIER = re.compile(r"[A-Za-z_]\w*")
+
+
+def is_security_rule(rule: str) -> bool:
+    return rule.startswith("S") or rule.startswith("FC")
+
+
+def _identifiers(text: str) -> set[str]:
+    return set(IDENTIFIER.findall(STRING_LITERAL.sub('""', text)))
+
+
+def discards_the_code(old: str, new: str) -> bool:
+    if new.strip() == "":
+        return True
+    old_names = _identifiers(old)
+    if not old_names:
+        return False
+    return len(old_names & _identifiers(new)) / len(old_names) < MIN_KEPT_SHARE
 
 
 def supports_fix(path: str) -> bool:
@@ -105,6 +128,8 @@ def propose_fix(llm: Optional[LLM], path: str, content: str, rule: str, line: in
         raise FixInputError("The file is missing or too large.")
     if not supports_fix(path):
         raise FixInputError("Auto-fix works for Python, JavaScript and TypeScript files.")
+    if not is_security_rule(rule):
+        raise FixInputError("Auto-fix is only offered for security findings.")
     content = content.removeprefix("﻿").replace("\r\n", "\n")
 
     findings = find_findings({path: content})
@@ -121,6 +146,9 @@ def propose_fix(llm: Optional[LLM], path: str, content: str, rule: str, line: in
     except NoSafePatch as err:
         return FixResult(False, err.message)
 
+    old_text = "\n".join(lines[patch.start_line - 1 : patch.end_line])
+    if discards_the_code(old_text, patch.replacement):
+        return FixResult(False, "The suggestion only removes or replaces the code instead of fixing the cause.")
     patched = apply_patch(content, patch)
     problem = verify_patch(path, content, patched, target)
     if problem is not None:

@@ -12,7 +12,6 @@ export function Inspector() {
   const flyTo = useCityStore((state) => state.flyTo);
   const relations = useCityStore((state) => state.relations);
   const extended = useCityStore((state) => state.extendedDetails);
-  const showFindings = useCityStore((state) => state.layers.errors);
   const selectAndFly = useCityStore((state) => state.selectAndFly);
 
   if (!node) {
@@ -57,7 +56,7 @@ export function Inspector() {
         </>
       )}
       {!isFolder && extended && <MetricsInfo node={node} />}
-      {!isFolder && (extended || showFindings) && <FindingsInfo fileId={node.id} />}
+      {!isFolder && <FindingsInfo fileId={node.id} />}
       {!isFolder && <ArchitectureInfo fileId={node.id} extended={extended} />}
       <button type="button" className="btn small" onClick={() => flyTo(node.id)}>
         Fly to

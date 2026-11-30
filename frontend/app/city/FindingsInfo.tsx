@@ -40,7 +40,7 @@ function FixView({ findingId, entry }: { findingId: string; entry: FixEntry }) {
         ))}
       </pre>
       <p className="note">
-        Checked on a copy: no syntax errors, the finding is gone and no new findings. FolderCity never changes your files.
+        AI suggestion, please review it before using it. It only passed basic checks on a copy (no syntax errors, the finding is gone, no new findings). FolderCity never changes your files.
       </p>
       <div className="fix-buttons">
         <button type="button" className="btn small primary" onClick={() => void navigator.clipboard?.writeText(result.diff)}>
@@ -63,8 +63,8 @@ export function FindingsInfo({ fileId }: { fileId: string }) {
   const findings = useMemo(() => (city ? findingsByFile(city.findings).get(fileId) ?? [] : []), [city, fileId]);
 
   return (
-    <div className="findings-info" data-testid="findings-info">
-      <h4>Lint and rule findings ({findings.length})</h4>
+    <details className="findings-info" data-testid="findings-info">
+      <summary>Lint and rule findings ({findings.length})</summary>
       {findings.length === 0 ? (
         <p className="none">None</p>
       ) : (
@@ -78,7 +78,7 @@ export function FindingsInfo({ fileId }: { fileId: string }) {
                   {finding.rule} · line {finding.line}
                 </button>
                 <span className="finding-message">{finding.message}</span>
-                {canSuggestFix(fileId) && !entries[finding.id] && (
+                {canSuggestFix(finding) && !entries[finding.id] && (
                   <button type="button" className="btn small" onClick={() => void requestFix(finding)}>
                     Suggest fix
                   </button>
@@ -89,6 +89,6 @@ export function FindingsInfo({ fileId }: { fileId: string }) {
           </ul>
         </>
       )}
-    </div>
+    </details>
   );
 }

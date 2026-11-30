@@ -8,7 +8,6 @@ import { directoryFromDrop, pickDirectory, supportsDirectoryPicker } from "../sr
 import { fetchCity } from "../src/city/api";
 import { useCityStore } from "../src/city/store";
 import { scanTree, type FsDirectory } from "../src/scan/scanTree";
-import { summarize } from "../src/scan/summary";
 import type { ScanResult } from "../src/types/scan";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -92,7 +91,6 @@ export function ImportPanel() {
     URL.revokeObjectURL(url);
   }
 
-  const summary = scan ? summarize(scan) : null;
   const json = scan ? JSON.stringify(scan, null, 2) : "";
 
   return (
@@ -167,23 +165,12 @@ export function ImportPanel() {
         )}
       </div>
 
-      {scan && summary && (
+      {scan && (
         <div className="card result" data-testid="result">
           <h3>
             “{scan.rootName}” scanned <small>({source})</small>
           </h3>
-          <ul className="stats">
-            <li>
-              <strong>{summary.folders}</strong> folders, {summary.emptyFolders} of them empty
-            </li>
-            <li>
-              <strong>{summary.files}</strong> files, {summary.emptyFiles} of them empty
-            </li>
-            <li>
-              <strong>{summary.withoutContent}</strong> files without content (images, binary files, too large)
-            </li>
-          </ul>
-          {summary.truncated && (
+          {scan.truncated && (
             <p className="warning">Not everything was scanned: the limit is 600 files (and 50 folder levels).</p>
           )}
           <div className="result-actions">

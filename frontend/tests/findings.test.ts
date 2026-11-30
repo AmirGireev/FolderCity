@@ -101,8 +101,11 @@ describe("finding helpers", () => {
   });
 
   it("knows which files can get a fix", () => {
-    expect(["a.py", "a.ts", "A.TSX", "x/y.js", "m.mjs"].every(canSuggestFix)).toBe(true);
-    expect(["A.cs", "a.java", "README.md", "a.c"].some(canSuggestFix)).toBe(false);
+    const fix = (fileId: string, rule = "S608") => canSuggestFix({ fileId, rule });
+    expect(["a.py", "a.ts", "A.TSX", "x/y.js", "m.mjs"].every((f) => fix(f))).toBe(true);
+    expect(["A.cs", "a.java", "README.md", "a.c"].some((f) => fix(f))).toBe(false);
+    expect(fix("a.py", "FC001")).toBe(true);
+    expect(["F821", "F401", "B006"].some((rule) => fix("a.py", rule))).toBe(false);
   });
 
   it("turns the findings layer on when there is data", () => {

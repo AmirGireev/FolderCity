@@ -16,6 +16,8 @@ from app.autofix import (
     FixInputError,
     FixNotConfigured,
     apply_patch,
+    discards_the_code,
+    is_security_rule,
     count_syntax_errors,
     make_diff,
     propose_fix,
@@ -186,9 +188,24 @@ def test_javascript_files_get_fixes_too():
     assert result.ok and "+  return JSON.parse(code);" in result.diff
 
 
-def test_removing_the_bad_line_is_allowed_when_nothing_else_breaks():
-    result = propose_fix(FakeLLM(patch_reply(2, 2, "  return null;")), "a.js", JS, "FC002", 2)
-    assert result.ok
+def test_replacing_the_code_by_a_constant_or_nothing_is_refused():
+    for replacement in ("  return null;", ""):
+        result = propose_fix(FakeLLM(patch_reply(2, 2, replacement)), "a.js", JS, "FC002", 2)
+        assert not result.ok and "instead of fixing" in result.reason
+
+
+def test_the_code_check_keeps_real_fixes_and_catches_discarding():
+    assert not discards_the_code("  return eval(code);", "  return JSON.parse(code);")
+    assert not discards_the_code('    password = "x"', '    password = os.environ["P"]')
+    assert discards_the_code("  return eval(code);", "  return null;")
+    assert discards_the_code("  return eval(code);", "   ")
+
+
+def test_only_security_findings_get_a_fix():
+    with pytest.raises(FixInputError, match="only offered for security"):
+        propose_fix(FakeLLM("{}"), "a.py", "import os\n", "F401", 1)
+    assert is_security_rule("S608") and is_security_rule("FC003")
+    assert not is_security_rule("F821") and not is_security_rule("B006")
 
 
 def test_input_errors_and_missing_model():

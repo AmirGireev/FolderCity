@@ -43,9 +43,10 @@ export function severityUnder(
   return worst;
 }
 
-export function canSuggestFix(fileId: string): boolean {
-  const name = fileId.toLowerCase();
-  return FIXABLE_EXTENSIONS.some((extension) => name.endsWith(extension));
+export function canSuggestFix(finding: Pick<Finding, "fileId" | "rule">): boolean {
+  const name = finding.fileId.toLowerCase();
+  const isSecurity = finding.rule.startsWith("S") || finding.rule.startsWith("FC");
+  return isSecurity && FIXABLE_EXTENSIONS.some((extension) => name.endsWith(extension));
 }
 
 export function countBySeverity(findings: Finding[]): Record<Severity, number> {

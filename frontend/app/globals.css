@@ -1129,3 +1129,11 @@ input[type="checkbox"] {
 .diff-line.header {
   color: var(--muted);
 }
+
+.findings-info summary {
+  color: var(--muted);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
