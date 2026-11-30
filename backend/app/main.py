@@ -24,7 +24,7 @@ app.add_middleware(
 app.include_router(assistant_router)
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
 def health() -> dict[str, str]:
     return {"status": "ok"}
 
