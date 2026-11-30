@@ -49,10 +49,6 @@ function edgeDistances(folder: CityNode, x: number, z: number): [Edge, number][]
   ];
 }
 
-export function nearestEdge(folder: CityNode, x: number, z: number): Edge {
-  return edgeDistances(folder, x, z).reduce((best, current) => (current[1] < best[1] ? current : best))[0];
-}
-
 function edgesByDistance(folder: CityNode, x: number, z: number): Edge[] {
   return edgeDistances(folder, x, z)
     .sort((a, b) => a[1] - b[1] || EDGES.indexOf(a[0]) - EDGES.indexOf(b[0]))

@@ -48,14 +48,6 @@ export const highlightField = StateField.define<DecorationSet>({
   provide: (field) => EditorView.decorations.from(field),
 });
 
-export function highlightedLines(state: { field: <T>(f: StateField<T>) => T; doc: Text }): number[] {
-  const lines: number[] = [];
-  state.field(highlightField).between(0, state.doc.length, (from) => {
-    lines.push(state.doc.lineAt(from).number);
-  });
-  return lines;
-}
-
 export function languageNameFor(path: string): string {
   const name = path.slice(path.lastIndexOf("/") + 1).toLowerCase();
   const dot = name.lastIndexOf(".");

@@ -64,9 +64,3 @@ export function markedFindings(findings: Finding[], contents: ReadonlyMap<string
     (finding) => isImportantRule(finding.rule) && finding.severity !== "low" && !isThirdParty(finding.fileId, contents.get(finding.fileId)),
   );
 }
-
-export function countBySeverity(findings: Finding[]): Record<Severity, number> {
-  const counts: Record<Severity, number> = { low: 0, medium: 0, high: 0 };
-  for (const finding of findings) counts[finding.severity] += 1;
-  return counts;
-}

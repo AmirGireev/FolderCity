@@ -20,16 +20,15 @@ export function BackendWake() {
 
     async function ping() {
       tries += 1;
-      try {
-        const response = await fetch(`${API_URL}/health`, { cache: "no-store" });
-        if (response.ok) {
-          stopped = true;
-          clearTimeout(note);
-          setWaking(false);
-          return;
-        }
-      } catch {
-        // the server is still starting
+      const ready = await fetch(`${API_URL}/health`, { cache: "no-store" }).then(
+        (response) => response.ok,
+        () => false,
+      );
+      if (ready) {
+        stopped = true;
+        clearTimeout(note);
+        setWaking(false);
+        return;
       }
       if (!stopped && tries < MAX_TRIES) setTimeout(() => void ping(), RETRY_MS);
       else {

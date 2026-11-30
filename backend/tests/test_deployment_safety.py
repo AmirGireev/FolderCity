@@ -52,3 +52,13 @@ def test_the_deployment_files_hold_no_secrets():
         text = (ROOT / name).read_text(encoding="utf-8")
         assert "AIza" not in text and "sk-" not in text, name
     assert ".env" in (ROOT / ".gitignore").read_text(encoding="utf-8")
+
+
+def test_the_rate_limiter_forgets_idle_clients_when_it_grows():
+    now = [0.0]
+    limiter = RateLimiter([(5, 10)], clock=lambda: now[0])
+    for number in range(6000):
+        limiter.check(f"client-{number}")
+    now[0] = 100.0
+    limiter.check("newcomer")
+    assert len(limiter._hits) == 1

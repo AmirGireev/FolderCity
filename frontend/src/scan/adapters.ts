@@ -1,4 +1,4 @@
-// Turns folder picker, drag-and-drop and the fallback input into a folder tree.
+// Turns the folder picker and drag-and-drop into a folder tree.
 import type { FsDirectory, FsFile, FsNode } from "./scanTree";
 
 
@@ -98,37 +98,4 @@ export function directoryFromDrop(items: DataTransferItemList): FsDirectory | nu
   }
   if (entries.length !== 1 || !entries[0].isDirectory) return null;
   return fromDirectoryEntry(entries[0] as FileSystemDirectoryEntry);
-}
-
-
-type MutableDir = { name: string; dirs: Map<string, MutableDir>; files: FsFile[] };
-
-
-export function fromFileList(files: ArrayLike<File>): FsDirectory | null {
-  let root: MutableDir | null = null;
-  for (let i = 0; i < files.length; i++) {
-    const file = files[i];
-    const parts = (file.webkitRelativePath || file.name).split("/");
-    if (parts.length < 2) return null;
-    root ??= { name: parts[0], dirs: new Map(), files: [] };
-    let current = root;
-    for (const part of parts.slice(1, -1)) {
-      let next = current.dirs.get(part);
-      if (!next) {
-        next = { name: part, dirs: new Map(), files: [] };
-        current.dirs.set(part, next);
-      }
-      current = next;
-    }
-    current.files.push(fileNode(parts[parts.length - 1], file));
-  }
-  return root ? toFsDirectory(root) : null;
-}
-
-function toFsDirectory(dir: MutableDir): FsDirectory {
-  return {
-    kind: "directory",
-    name: dir.name,
-    list: async () => [...[...dir.dirs.values()].map(toFsDirectory), ...dir.files],
-  };
 }

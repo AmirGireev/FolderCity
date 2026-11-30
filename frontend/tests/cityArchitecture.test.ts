@@ -1,6 +1,6 @@
 // Tests placing architecture elements, finding presumed data paths and selecting elements.
 import { beforeEach, describe, expect, it } from "vitest";
-import { ARCH_LAYER, GATE, architectureByFile, nearestEdge, placeArchitecture } from "../src/city/architecture";
+import { ARCH_LAYER, GATE, architectureByFile, placeArchitecture } from "../src/city/architecture";
 import { architectureColor } from "../src/city/colors";
 import { MAX_PATHS, findDataPaths } from "../src/city/dataPaths";
 import { LAYER_DEFINITIONS } from "../src/city/layers";
@@ -54,14 +54,6 @@ const city: CityModel = {
 const nodesById = new Map(nodes.map((n) => [n.id, n]));
 
 describe("placing architecture elements", () => {
-  it("finds the nearest edge of a folder", () => {
-    const folder = nodesById.get("src")!;
-    expect(nearestEdge(folder, 20, 3)).toBe("north");
-    expect(nearestEdge(folder, 20, 60)).toBe("south");
-    expect(nearestEdge(folder, 3, 30)).toBe("west");
-    expect(nearestEdge(folder, 60, 30)).toBe("east");
-  });
-
   it("builds every gate from two posts and a lintel inside its folder", () => {
     const placement = placeArchitecture(city, nodesById);
     const gate = placement.shapes.filter((s) => s.archId === "api:GET /b@src/other.py");

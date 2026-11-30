@@ -40,16 +40,6 @@ def _string_content(node: Optional[Node], source: bytes) -> Optional[str]:
     return text[1:-1] if len(text) >= 2 and text[0] in "\"'`<" else None
 
 
-def _first_string(node: Node, source: bytes) -> Optional[str]:
-    stack = [node]
-    while stack:
-        current = stack.pop()
-        if current.type in ("string", "encapsed_string", "string_literal", "interpreted_string_literal", "raw_string_literal"):
-            return _string_content(current, source)
-        stack.extend(reversed(current.children))
-    return None
-
-
 def _python_refs(root: Node, source: bytes) -> list[ImportRef]:
     refs: list[ImportRef] = []
 

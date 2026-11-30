@@ -6,6 +6,7 @@ from collections import OrderedDict, deque
 from typing import Callable, Generic, Optional, TypeVar
 
 T = TypeVar("T")
+MAX_TRACKED_CLIENTS = 5000
 
 
 class RateLimiter:
@@ -15,6 +16,8 @@ class RateLimiter:
         self._hits: dict[str, deque[float]] = {}
 
     def check(self, key: str) -> Optional[int]:
+        if len(self._hits) > MAX_TRACKED_CLIENTS:
+            self.forget_idle()
         now = self._clock()
         longest = max(window for _, window in self.rules)
         hits = self._hits.setdefault(key, deque())

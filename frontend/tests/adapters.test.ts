@@ -1,16 +1,15 @@
-// Tests the three browser ways to get a folder.
+// Tests the two browser ways to get a folder.
 import { describe, expect, it } from "vitest";
 import {
   directoryFromDrop,
   fromDirectoryEntry,
   fromDirectoryHandle,
-  fromFileList,
   pickDirectory,
   readAllEntries,
   supportsDirectoryPicker,
 } from "../src/scan/adapters";
 import { scanTree } from "../src/scan/scanTree";
-import { EXPECTED, FIXTURE, fakeEntry, fakeFileList, fakeHandle } from "./fakes";
+import { EXPECTED, FIXTURE, fakeEntry, fakeHandle } from "./fakes";
 
 describe("Chromium: folder picker (showDirectoryPicker)", () => {
   it("gives the same JSON as the test tree", async () => {
@@ -90,21 +89,5 @@ describe("Firefox/Safari: drag-and-drop (webkitGetAsEntry)", () => {
     expect(directoryFromDrop(items([folder, folder]))).toBeNull();
     expect(directoryFromDrop(items([]))).toBeNull();
     expect(directoryFromDrop(items([null]))).toBeNull();
-  });
-});
-
-describe("Fallback: <input webkitdirectory>", () => {
-  it("gives the same files but no empty folders", async () => {
-    const root = fromFileList(fakeFileList(FIXTURE.name, FIXTURE.tree));
-    expect(root?.name).toBe(FIXTURE.name);
-    const result = await scanTree(root!);
-    expect(result.files).toEqual(EXPECTED.files);
-    expect(result.directories).not.toContain("emptyDir");
-    expect(result.directories.every((d: string) => EXPECTED.directories.includes(d))).toBe(true);
-  });
-
-  it("without a folder (only single files) gives null", () => {
-    expect(fromFileList([new File(["x"], "a.txt")])).toBeNull();
-    expect(fromFileList([])).toBeNull();
   });
 });

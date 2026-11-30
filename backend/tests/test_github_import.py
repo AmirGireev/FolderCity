@@ -82,9 +82,9 @@ def source_repo(tmp_path) -> Path:
     repo = tmp_path / "demo"
     (repo / "src").mkdir(parents=True)
     (repo / "node_modules").mkdir()
-    (repo / "README.md").write_text("# Demo\n")
-    (repo / "empty.txt").write_text("")
-    (repo / "src" / "main.py").write_text("print('hi')\n")
+    (repo / "README.md").write_bytes(b"# Demo\n")
+    (repo / "empty.txt").write_bytes(b"")
+    (repo / "src" / "main.py").write_bytes(b"print('hi')\n")
     (repo / "logo.png").write_bytes(b"\x89PNG\x00")
     (repo / "node_modules" / "x.js").write_text("x")
     (repo / ".env").write_text("SECRET=1")

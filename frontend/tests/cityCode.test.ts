@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   clampRange,
   highlightField,
-  highlightedLines,
   languageNameFor,
   languageExtension,
   lineDecorations,
@@ -16,6 +15,14 @@ import type { CityModel } from "../src/types/cityModel";
 import minimal from "../../schema/examples/minimal.city.json";
 
 const city = minimal as unknown as CityModel;
+
+function highlightedLines(state: EditorState): number[] {
+  const lines: number[] = [];
+  state.field(highlightField).between(0, state.doc.length, (from) => {
+    lines.push(state.doc.lineAt(from).number);
+  });
+  return lines;
+}
 
 beforeEach(() => {
   useCityStore.getState().setCity(null);

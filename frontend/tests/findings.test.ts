@@ -4,7 +4,6 @@ import { BLINK_SPEED, HOVER_LIGHTEN, blinkAmount } from "../src/city/blink";
 import { lighten } from "../src/city/colors";
 import {
   SEVERITY_COLOR,
-  countBySeverity,
   isImportantRule,
   isThirdParty,
   markedFindings,
@@ -14,7 +13,6 @@ import {
   worseOf,
 } from "../src/city/findings";
 import { LAYER_DEFINITIONS } from "../src/city/layers";
-import { useCityStore } from "../src/city/store";
 import { childrenByParent } from "../src/city/tree";
 import type { CityModel, CityNode, Finding, NodeType, Severity } from "../src/types/cityModel";
 
@@ -89,11 +87,6 @@ describe("finding helpers", () => {
     const hover = lighten("#3b82c4", HOVER_LIGHTEN);
     expect(hover.r).toBeGreaterThan(base.r);
     expect(hover.getHexString()).not.toBe("ffffff");
-  });
-
-  it("counts findings per severity", () => {
-    expect(countBySeverity(findings)).toEqual({ low: 2, medium: 1, high: 1 });
-    expect(countBySeverity([])).toEqual({ low: 0, medium: 0, high: 0 });
   });
 
   it("turns the findings layer on when there is data", () => {

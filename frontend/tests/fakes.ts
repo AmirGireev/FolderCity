@@ -94,18 +94,3 @@ export function fakeHandle(name: string, tree: Tree): FileSystemDirectoryHandle 
     },
   } as unknown as FileSystemDirectoryHandle;
 }
-
-
-export function fakeFileList(rootName: string, tree: Tree, prefix = rootName): File[] {
-  const files: File[] = [];
-  for (const [name, value] of Object.entries(tree)) {
-    if (typeof value === "string" || isBytes(value)) {
-      const file = new File([bytesOf(value) as BlobPart], name);
-      Object.defineProperty(file, "webkitRelativePath", { value: `${prefix}/${name}` });
-      files.push(file);
-    } else {
-      files.push(...fakeFileList(rootName, value as Tree, `${prefix}/${name}`));
-    }
-  }
-  return files;
-}
