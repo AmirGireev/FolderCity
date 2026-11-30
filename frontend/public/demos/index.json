@@ -1,0 +1,22 @@
+[
+  {
+    "id": "dvpwa",
+    "title": "dvpwa",
+    "description": "A small web shop for students with a database. It is built to be insecure, so the findings layer has real problems to show.",
+    "languages": "Python, SQL",
+    "source": "https://github.com/anxolerd/dvpwa",
+    "license": "MIT",
+    "files": "/demos/dvpwa.scan.json",
+    "city": "/demos/dvpwa.city.json"
+  },
+  {
+    "id": "microblog",
+    "title": "microblog",
+    "description": "A Flask blog with users, posts, search and a REST API. A good example for the API and database layers.",
+    "languages": "Python",
+    "source": "https://github.com/miguelgrinberg/microblog",
+    "license": "MIT",
+    "files": "/demos/microblog.scan.json",
+    "city": "/demos/microblog.city.json"
+  }
+]

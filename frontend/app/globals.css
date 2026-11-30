@@ -1113,3 +1113,67 @@ input[type="checkbox"] {
   background: var(--bg);
   font-size: 0.75rem;
 }
+
+/* ---------- demos and server wake-up ---------- */
+
+.demos {
+  max-width: 44rem;
+  margin: 0 auto 1.5rem;
+}
+
+.demos h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.15rem;
+}
+
+.demo-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.9rem;
+  margin-top: 0.75rem;
+}
+
+.demo-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.demo-card:hover:not(:disabled) {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.demo-card:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.demo-card span {
+  color: #c4cdd6;
+  font-size: 0.88rem;
+}
+
+.demo-card small,
+.demo-card em {
+  color: var(--muted);
+}
+
+.waking {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 0 auto 1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}

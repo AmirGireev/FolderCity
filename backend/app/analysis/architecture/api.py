@@ -1,4 +1,4 @@
-# Rules that find API routes: Python decorators, Express calls and Next.js route files.
+# Rules that find API routes: Python decorators, aiohttp calls, Express calls and Next.js route files.
 from __future__ import annotations
 
 import re
@@ -38,6 +38,22 @@ def python_routes(path: str, content: str) -> list[Finding]:
     return findings
 
 
+AIOHTTP_ROUTE = re.compile(
+    r"""\.add_route\(\s*[rbuf]*(["'])([A-Za-z*]+)\1\s*,\s*[rbuf]*(["'])(/[^"']*)\3""",
+)
+AIOHTTP_VERB = re.compile(r"""\.add_(get|post|put|delete|patch|head)\(\s*[rbuf]*(["'])(/[^"']*)\2""")
+
+
+def aiohttp_routes(path: str, content: str) -> list[Finding]:
+    findings = []
+    for match in AIOHTTP_ROUTE.finditer(content):
+        verb = "ANY" if match.group(2) == "*" else match.group(2).upper()
+        findings.append(Finding("api", f"{verb} {match.group(4)}", line_of(content, match.start())))
+    for match in AIOHTTP_VERB.finditer(content):
+        findings.append(Finding("api", f"{match.group(1).upper()} {match.group(3)}", line_of(content, match.start())))
+    return findings
+
+
 def express_routes(path: str, content: str) -> list[Finding]:
     findings = []
     for match in EXPRESS_ROUTE.finditer(content):
@@ -69,6 +85,7 @@ def nextjs_routes(path: str, content: str) -> list[Finding]:
 
 RULES = [
     Rule("python-routes", PYTHON, python_routes),
+    Rule("aiohttp-routes", PYTHON, aiohttp_routes),
     Rule("express-routes", JAVASCRIPT, express_routes),
     Rule("nextjs-routes", JAVASCRIPT, nextjs_routes),
 ]

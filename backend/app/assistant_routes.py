@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 from .ai import AssistantError, AssistantService, get_service
 from .ai.assistant import MAX_QUESTION_CHARS
 from .analysis import analyze
+from .http_limits import enforce
 from .scan.model import ScanResult
 from .scan.rules import MAX_FILES
 
@@ -18,18 +19,7 @@ class AskRequest(BaseModel):
     question: str = Field(max_length=MAX_QUESTION_CHARS * 4)
 
 
-def _client_key(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
-
-
-def _limit(limiter, request: Request) -> None:
-    retry_after = limiter.check(_client_key(request))
-    if retry_after is not None:
-        raise HTTPException(
-            status_code=429,
-            detail=f"Too many requests. Try again in {retry_after} seconds.",
-            headers={"Retry-After": str(retry_after)},
-        )
+_limit = enforce
 
 
 @router.get("/assistant/status")

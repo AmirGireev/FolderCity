@@ -1,0 +1,52 @@
+# Tests the deployment protections: allowed origins, rate limits on the expensive endpoints, and no secrets in files.
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from app import http_limits
+from app.ai.limits import RateLimiter
+from app.main import app
+from fixture_tree import EXPECTED
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_allowed_origins_come_from_the_environment(monkeypatch):
+    monkeypatch.delenv("FRONTEND_ORIGINS", raising=False)
+    assert http_limits.allowed_origins() == ["http://localhost:3000"]
+    monkeypatch.setenv("FRONTEND_ORIGINS", "https://foldercity.vercel.app/, http://localhost:3000 ,")
+    assert http_limits.allowed_origins() == ["https://foldercity.vercel.app", "http://localhost:3000"]
+
+
+def test_a_foreign_website_gets_no_cors_permission():
+    client = TestClient(app)
+    allowed = client.options("/city", headers={"Origin": "http://localhost:3000", "Access-Control-Request-Method": "POST"})
+    foreign = client.options("/city", headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"})
+    assert allowed.headers.get("access-control-allow-origin") == "http://localhost:3000"
+    assert "access-control-allow-origin" not in foreign.headers
+
+
+def test_the_city_endpoint_is_rate_limited(monkeypatch):
+    limiter = RateLimiter([(2, 60)])
+    monkeypatch.setattr("app.main.city_limiter", lambda: limiter)
+    client = TestClient(app)
+    codes = [client.post("/city", json=EXPECTED).status_code for _ in range(3)]
+    assert codes == [200, 200, 429]
+    assert client.post("/city", json=EXPECTED).headers["retry-after"].isdigit()
+
+
+def test_the_github_import_is_rate_limited_and_public_only(monkeypatch):
+    limiter = RateLimiter([(1, 60)])
+    monkeypatch.setattr("app.main.import_limiter", lambda: limiter)
+    client = TestClient(app)
+    first = client.post("/import/github", json={"url": "https://example.com/not/github"})
+    second = client.post("/import/github", json={"url": "https://example.com/not/github"})
+    assert first.status_code == 400 and "github.com" in first.json()["detail"]
+    assert second.status_code == 429
+
+
+def test_the_deployment_files_hold_no_secrets():
+    for name in ("render.yaml", ".env.example", "docker-compose.yml"):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        assert "AIza" not in text and "sk-" not in text, name
+    assert ".env" in (ROOT / ".gitignore").read_text(encoding="utf-8")

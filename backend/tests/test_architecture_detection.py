@@ -29,6 +29,13 @@ def test_python_routes_ignore_mock_patch_and_other_decorators():
     assert api.python_routes("test_a.py", code) == []
 
 
+def test_aiohttp_routes():
+    code = "app.router.add_route('GET', r'/', views.index)\napp.router.add_route('*', '/x', h)\napp.router.add_post('/items/', h)\n"
+    assert labels(api.aiohttp_routes("routes.py", code)) == [
+        ("api", "GET /", 1), ("api", "ANY /x", 2), ("api", "POST /items/", 3),
+    ]  # fmt: skip
+
+
 def test_express_routes():
     code = "app.get('/users', handler);\nrouter.post(\"/users/:id\", h);\nserver.all(`/any`, h);\ncache.get('/not-a-route');\napp.use('/mount', r);\n"
     assert labels(api.express_routes("server.js", code)) == [

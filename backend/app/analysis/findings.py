@@ -90,7 +90,7 @@ def adjust_finding(finding: Finding, line_text: str) -> Optional[Finding]:
             return finding.model_copy(update={"severity": "low"})
     if finding.rule in ("S308", "S310", "S610", "S611"):
         return finding.model_copy(update={"severity": "low"})
-    if finding.rule == "S602" and "seems safe" in finding.message:
+    if finding.rule in ("S602", "S604", "S605") and "seems safe" in finding.message:
         return finding.model_copy(update={"severity": "low"})
     if finding.rule == "S608" and "quote_name(" in line_text:
         return None
