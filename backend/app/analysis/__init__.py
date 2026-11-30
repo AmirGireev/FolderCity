@@ -1,4 +1,4 @@
-# Deterministic code analysis: symbols, import graph, architecture, metrics and findings, never touching the AI layer.
+# Deterministic code analysis: symbols, import graph, architecture, import metrics and findings, never touching the AI layer.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -8,7 +8,7 @@ from ..scan.model import ScanResult
 from .architecture import detect_architecture
 from .findings import findings_for_scan
 from .graph import build_import_graph, graph_to_edges
-from .metrics import add_complexity, blast_radius, file_complexity, find_cycles
+from .metrics import blast_radius, find_cycles
 from .parsing import language_of
 from .symbols import extract_symbols
 
@@ -27,19 +27,14 @@ def analyze(scan: ScanResult, with_findings: bool = True) -> Analysis:
     for file in sorted(scan.files, key=lambda f: f.path):
         if file.content is not None and language_of(file.path) is not None:
             symbols.extend(extract_symbols(file.path, file.content))
-    symbols = add_complexity(scan.files, symbols)
 
     graph = build_import_graph(scan.files)
     radius = blast_radius(graph)
-    highest = file_complexity(symbols)
     metrics: dict[str, dict[str, int]] = {}
     for file in scan.files:
         if language_of(file.path) is None:
             continue
-        entry = {"blastRadius": radius.get(file.path, 0)}
-        if file.path in highest:
-            entry["complexity"] = highest[file.path]
-        metrics[file.path] = entry
+        metrics[file.path] = {"blastRadius": radius.get(file.path, 0)}
     for number, cycle in enumerate(find_cycles(graph), start=1):
         for path in cycle:
             metrics.setdefault(path, {}).update({"cycle": number, "cycleSize": len(cycle)})

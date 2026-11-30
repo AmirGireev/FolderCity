@@ -42,7 +42,7 @@ function FixView({ findingId, entry }: { findingId: string; entry: FixEntry }) {
       <p className="note">
         Checked on a copy: no syntax errors, the finding is gone and no new findings. FolderCity never changes your files.
       </p>
-      <div className="tour-buttons">
+      <div className="fix-buttons">
         <button type="button" className="btn small primary" onClick={() => void navigator.clipboard?.writeText(result.diff)}>
           Copy patch
         </button>

@@ -1,4 +1,4 @@
-// Inspector section with complexity, blast radius and circular imports of a file.
+// Inspector section with the blast radius and circular imports of a file.
 "use client";
 
 import { useMemo } from "react";
@@ -10,21 +10,19 @@ const MAX_LISTED = 6;
 export function MetricsInfo({ node }: { node: CityNode }) {
   const city = useCityStore((state) => state.city);
   const selectAndFly = useCityStore((state) => state.selectAndFly);
-  const { complexity, blastRadius, cycle, cycleSize } = node.metrics;
+  const { blastRadius, cycle, cycleSize } = node.metrics;
 
   const members = useMemo(
     () => (cycle === undefined || !city ? [] : city.nodes.filter((n) => n.metrics.cycle === cycle && n.id !== node.id).map((n) => n.id)),
     [city, cycle, node.id],
   );
 
-  if (complexity === undefined && blastRadius === undefined && cycle === undefined) return null;
+  if (blastRadius === undefined && cycle === undefined) return null;
 
   return (
     <div className="metrics-info" data-testid="metrics-info">
       <h4>Code metrics</h4>
       <dl>
-        <dt>Complexity</dt>
-        <dd>{complexity === undefined ? "–" : `${complexity} (most complex function)`}</dd>
         <dt>Blast radius</dt>
         <dd>
           {blastRadius === undefined ? "–" : `${blastRadius} ${blastRadius === 1 ? "file imports" : "files import"} this file, directly or indirectly`}

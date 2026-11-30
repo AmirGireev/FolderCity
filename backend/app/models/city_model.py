@@ -71,7 +71,6 @@ class Symbol(_Strict):
     name: str
     startLine: int = Field(ge=1)
     endLine: int = Field(ge=1)
-    complexity: Optional[int] = Field(default=None, ge=1)
 
 
 class Finding(_Strict):

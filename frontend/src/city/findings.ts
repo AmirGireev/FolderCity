@@ -1,15 +1,9 @@
-// Helpers for lint and rule findings: worst severity per file or folder, pulse strength and which files can be fixed.
+// Helpers for lint and rule findings: worst severity per file or folder, finding colors and which files can be fixed.
 import type { CityNode, Finding, Severity } from "../types/cityModel";
 
 export const SEVERITY_RANK: Record<Severity, number> = { low: 1, medium: 2, high: 3 };
 
-export const SEVERITY_COLOR: Record<Severity, string> = { low: "#fbbf24", medium: "#fb923c", high: "#f87171" };
-
-export const PULSE: Record<Severity, { base: number; amplitude: number; speed: number }> = {
-  low: { base: 0.1, amplitude: 0.1, speed: 1.5 },
-  medium: { base: 0.2, amplitude: 0.25, speed: 2.4 },
-  high: { base: 0.3, amplitude: 0.5, speed: 3.6 },
-};
+export const SEVERITY_COLOR: Record<Severity, string> = { low: "#f87171", medium: "#ef4444", high: "#dc2626" };
 
 export const FIXABLE_EXTENSIONS = [".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"];
 
@@ -47,11 +41,6 @@ export function severityUnder(
     stack.push(...(children.get(node.id) ?? []));
   }
   return worst;
-}
-
-export function pulseOpacity(severity: Severity, seconds: number): number {
-  const { base, amplitude, speed } = PULSE[severity];
-  return base + amplitude * (0.5 + 0.5 * Math.sin(seconds * speed));
 }
 
 export function canSuggestFix(fileId: string): boolean {

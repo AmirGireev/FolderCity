@@ -101,8 +101,7 @@
         "kind": { "$ref": "#/$defs/SymbolKind" },
         "name": { "type": "string", "description": "Methods are written as Class.method." },
         "startLine": { "type": "integer", "minimum": 1 },
-        "endLine": { "type": "integer", "minimum": 1 },
-        "complexity": { "type": "integer", "minimum": 1, "description": "Cyclomatic complexity of a function or method." }
+        "endLine": { "type": "integer", "minimum": 1 }
       }
     },
     "Severity": {

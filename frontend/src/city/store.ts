@@ -1,4 +1,4 @@
-// The state store: city, selection, hover, tree expansion, collapsed folders, layer switches, file contents, highlighted lines and camera requests.
+// The state store: city, selection, hover, fullscreen and code toggle, tree expansion, collapsed folders, layer switches, file contents, highlighted lines and camera requests.
 import { create } from "zustand";
 import type { ArchitectureNode, CityModel, CityNode } from "../types/cityModel";
 import type { ScanResult } from "../types/scan";
@@ -28,6 +28,8 @@ interface CityState {
   selectedId: string | null;
   selectedArchId: string | null;
   codeOpened: boolean;
+  fullscreen: boolean;
+  showCodeOnClick: boolean;
   extendedDetails: boolean;
   archById: ReadonlyMap<string, ArchitectureNode>;
   hoverId: string | null;
@@ -49,6 +51,8 @@ interface CityState {
   toggleExpanded: (id: string) => void;
   highlightLines: (fileId: string, startLine: number, endLine: number) => void;
   setExtendedDetails: (on: boolean) => void;
+  setFullscreen: (on: boolean) => void;
+  setShowCodeOnClick: (on: boolean) => void;
   setCollapsed: (ids: ReadonlySet<string>) => void;
   setLayer: (layer: LayerKey, on: boolean) => void;
   flyTo: (nodeId: string) => void;
@@ -60,6 +64,8 @@ export const useCityStore = create<CityState>((set, get) => ({
   selectedId: null,
   selectedArchId: null,
   codeOpened: false,
+  fullscreen: false,
+  showCodeOnClick: true,
   extendedDetails: false,
   archById: new Map(),
   hoverId: null,
@@ -115,7 +121,7 @@ export const useCityStore = create<CityState>((set, get) => ({
       }
       return {
         selectedId: id,
-        codeOpened: state.codeOpened || kind === "file" || kind === "empty_file",
+        codeOpened: state.codeOpened || (state.showCodeOnClick && (kind === "file" || kind === "empty_file")),
         selectedArchId: id === state.selectedId ? state.selectedArchId : null,
         highlight: state.highlight?.fileId === id ? state.highlight : null,
         expandedIds: expanded,
@@ -160,6 +166,10 @@ export const useCityStore = create<CityState>((set, get) => ({
   },
 
   setExtendedDetails: (on) => set({ extendedDetails: on }),
+
+  setFullscreen: (on) => set({ fullscreen: on }),
+
+  setShowCodeOnClick: (on) => set({ showCodeOnClick: on }),
 
   setCollapsed: (ids) => set({ collapsedIds: ids }),
 

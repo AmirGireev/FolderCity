@@ -1,14 +1,13 @@
-// Tests complexity colors, finding helpers, diff lines and the fix store.
+// Tests finding helpers and colors, the blink helper, layers, diff lines and the fix store.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../src/chat/api";
-import { COMPLEXITY_HIGH, COMPLEXITY_LOW, COMPLEXITY_NONE_COLOR, CYCLE_COLOR, complexityColor } from "../src/city/colors";
+import { BLINK_SPEED, HOVER_LIGHTEN, blinkAmount } from "../src/city/blink";
+import { lighten } from "../src/city/colors";
 import {
-  PULSE,
   SEVERITY_COLOR,
   canSuggestFix,
   countBySeverity,
   findingsByFile,
-  pulseOpacity,
   severityByFile,
   severityUnder,
   worseOf,
@@ -39,31 +38,13 @@ const findings = [finding("a/x.py", 9, "low", "F401"), finding("a/x.py", 3, "hig
 const nodes: CityNode[] = [
   node("root", "folder", null),
   node("a", "folder", "root"),
-  node("a/x.py", "file", "a", { complexity: 14 }),
-  node("a/y.py", "file", "a", { complexity: 2 }),
+  node("a/x.py", "file", "a"),
+  node("a/y.py", "file", "a"),
   node("b", "folder", "root"),
   node("b/z.ts", "file", "b"),
   node("c", "folder", "root"),
 ];
 const city: CityModel = { schemaVersion: "1.0", rootId: "root", nodes, edges: [], architecture: [], symbols: [], findings };
-
-describe("complexity colors", () => {
-  const colorOf = (metrics: CityNode["metrics"]) => complexityColor(node("f", "file", null, metrics));
-
-  it("goes from green over yellow to red", () => {
-    const hue = (metrics: CityNode["metrics"]) => Number(/hsl\((\d+),/.exec(colorOf(metrics))?.[1]);
-    expect(hue({ complexity: 1 })).toBe(130);
-    expect(hue({ complexity: COMPLEXITY_LOW })).toBe(130);
-    expect(hue({ complexity: 14 })).toBeLessThan(hue({ complexity: 5 }));
-    expect(hue({ complexity: COMPLEXITY_HIGH })).toBe(0);
-    expect(hue({ complexity: 500 })).toBe(0);
-  });
-
-  it("uses grey for files without functions and purple for circular imports", () => {
-    expect(colorOf({})).toBe(COMPLEXITY_NONE_COLOR);
-    expect(colorOf({ complexity: 40, cycle: 1, cycleSize: 2 })).toBe(CYCLE_COLOR);
-  });
-});
 
 describe("finding helpers", () => {
   it("picks the worse of two severities", () => {
@@ -92,18 +73,26 @@ describe("finding helpers", () => {
     expect(severityUnder("c", children, bySeverity)).toBeNull();
   });
 
-  it("makes the pulse stronger for worse findings and keeps it in range", () => {
-    for (const severity of ["low", "medium", "high"] as const) {
-      for (let t = 0; t < 10; t += 0.1) {
-        const value = pulseOpacity(severity, t);
-        expect(value).toBeGreaterThanOrEqual(PULSE[severity].base - 1e-9);
-        expect(value).toBeLessThanOrEqual(PULSE[severity].base + PULSE[severity].amplitude + 1e-9);
-      }
-    }
-    const peak = (severity: Severity) => Math.max(...Array.from({ length: 200 }, (_, i) => pulseOpacity(severity, i / 20)));
-    expect(peak("high")).toBeGreaterThan(peak("medium"));
-    expect(peak("medium")).toBeGreaterThan(peak("low"));
+  it("uses three different red tones for the severities", () => {
     expect(new Set(Object.values(SEVERITY_COLOR)).size).toBe(3);
+    for (const color of Object.values(SEVERITY_COLOR)) {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+      expect(r).toBeGreaterThan(g * 2);
+      expect(r).toBeGreaterThan(b * 2);
+    }
+  });
+
+  it("blinks between 0 and 1 and lightens colors without turning them white", () => {
+    for (let t = 0; t < 10; t += 0.05) {
+      expect(blinkAmount(t * BLINK_SPEED)).toBeGreaterThanOrEqual(0);
+      expect(blinkAmount(t * BLINK_SPEED)).toBeLessThanOrEqual(1);
+    }
+    expect(Math.max(...Array.from({ length: 400 }, (_, i) => blinkAmount(i / 10)))).toBeGreaterThan(0.99);
+    expect(Math.min(...Array.from({ length: 400 }, (_, i) => blinkAmount(i / 10)))).toBeLessThan(0.01);
+    const base = lighten("#3b82c4", 0);
+    const hover = lighten("#3b82c4", HOVER_LIGHTEN);
+    expect(hover.r).toBeGreaterThan(base.r);
+    expect(hover.getHexString()).not.toBe("ffffff");
   });
 
   it("counts findings per severity", () => {
@@ -116,12 +105,11 @@ describe("finding helpers", () => {
     expect(["A.cs", "a.java", "README.md", "a.c"].some(canSuggestFix)).toBe(false);
   });
 
-  it("turns the complexity and findings layers on when there is data", () => {
+  it("turns the findings layer on when there is data", () => {
     const definition = (key: string) => LAYER_DEFINITIONS.find((l) => l.key === key)!;
-    expect(definition("complexity").hasData!(city)).toBe(true);
     expect(definition("errors").hasData!(city)).toBe(true);
     expect(definition("errors").hasData!({ ...city, findings: [] })).toBe(false);
-    expect(definition("complexity").hasData!({ ...city, nodes: [node("root", "folder", null)] })).toBe(false);
+    expect(LAYER_DEFINITIONS.some((l) => (l.key as string) === "complexity")).toBe(false);
     expect(definition("errors").isAvailable(null)).toBe(true);
   });
 });

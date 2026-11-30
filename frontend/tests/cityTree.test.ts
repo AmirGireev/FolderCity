@@ -45,8 +45,8 @@ describe("layers", () => {
     expect(on.sort()).toEqual(["emptyFiles", "emptyFolders", "mergeFolders"]);
   });
 
-  it("offers ten switches", () => {
-    expect(LAYER_DEFINITIONS).toHaveLength(10);
+  it("offers nine switches", () => {
+    expect(LAYER_DEFINITIONS).toHaveLength(9);
   });
 
   it("lets every built layer be turned on, even when nothing was found", () => {
@@ -56,9 +56,8 @@ describe("layers", () => {
     }
   });
 
-  it("lets the complexity and findings layers be turned on too", () => {
+  it("lets the findings layer be turned on too", () => {
     const available = (key: string) => LAYER_DEFINITIONS.find((l) => l.key === key)!.isAvailable(city);
-    expect(available("complexity")).toBe(true);
     expect(available("errors")).toBe(true);
   });
 

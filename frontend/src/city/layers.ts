@@ -10,7 +10,6 @@ export const LAYER_KEYS = [
   "externalServices",
   "servers",
   "dataPaths",
-  "complexity",
   "errors",
 ] as const;
 export type LayerKey = (typeof LAYER_KEYS)[number];
@@ -43,13 +42,6 @@ export const LAYER_DEFINITIONS: readonly LayerDefinition[] = [
     defaultOn: false,
     isAvailable: always,
     hasData: (city) => hasArchitecture("api")(city) && hasArchitecture("database")(city),
-  },
-  {
-    key: "complexity",
-    label: "Complexity (colors)",
-    defaultOn: false,
-    isAvailable: always,
-    hasData: (city) => city?.nodes.some((node) => node.metrics.complexity !== undefined) ?? false,
   },
   {
     key: "errors",

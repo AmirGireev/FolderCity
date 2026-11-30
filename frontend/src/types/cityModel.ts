@@ -36,7 +36,6 @@ export interface Metrics {
   lines?: number;
   fileCount?: number;
   depth?: number;
-  complexity?: number;
   blastRadius?: number;
   cycle?: number;
   cycleSize?: number;
@@ -78,7 +77,6 @@ export interface CitySymbol {
   name: string;
   startLine: number;
   endLine: number;
-  complexity?: number;
 }
 
 export interface Finding {

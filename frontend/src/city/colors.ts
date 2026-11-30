@@ -1,5 +1,8 @@
-// Picks colors for buildings (by file extension) and platforms (by nesting level).
+// Picks colors for buildings (by file extension), platforms (by nesting level) and architecture, and lightens colors for hover and blinking.
+import { Color } from "three";
 import type { ArchitectureKind, CityNode } from "../types/cityModel";
+
+const WHITE = new Color("#ffffff");
 
 const EXTENSION_COLORS: Record<string, string> = {
   ".py": "#3b82c4",
@@ -47,14 +50,11 @@ export function platformColor(node: CityNode): string {
   return `hsl(215, 18%, ${lightness}%)`;
 }
 
-export const HOVER_COLOR = "#ffffff";
-export const SELECTED_COLOR = "#ff4d6d";
-
 const ARCHITECTURE_COLORS: Record<ArchitectureKind, string> = {
   api: "#fbbf24",
   database: "#22d3ee",
   external: "#c084fc",
-  server: "#fb7185",
+  server: "#2dd4bf",
 };
 
 export function architectureColor(kind: ArchitectureKind): string {
@@ -63,16 +63,6 @@ export function architectureColor(kind: ArchitectureKind): string {
 
 export const DATA_PATH_COLOR = "#fde047";
 
-export const COMPLEXITY_NONE_COLOR = "#59636e";
-export const CYCLE_COLOR = "#d946ef";
-export const COMPLEXITY_LOW = 3;
-export const COMPLEXITY_HIGH = 25;
-
-export function complexityColor(node: CityNode): string {
-  if (node.metrics.cycle !== undefined) return CYCLE_COLOR;
-  const value = node.metrics.complexity;
-  if (value === undefined) return COMPLEXITY_NONE_COLOR;
-  const ratio = Math.min(1, Math.max(0, (value - COMPLEXITY_LOW) / (COMPLEXITY_HIGH - COMPLEXITY_LOW)));
-  const hue = Math.round(130 - ratio * 130);
-  return `hsl(${hue}, 75%, 48%)`;
+export function lighten(color: string, amount: number): Color {
+  return new Color(color).lerp(WHITE, amount);
 }

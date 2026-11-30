@@ -1,20 +1,20 @@
-// The 3D scene: platforms, buildings, collapsed folder blocks, architecture and finding layers, edge lines, shadows, grid and labels.
+// The 3D scene: platforms, buildings, collapsed folder blocks, architecture and findings, edge lines, shadows, grid and labels.
 "use client";
 
 import { Canvas } from "@react-three/fiber";
 import { Grid, Stats } from "@react-three/drei";
 import { useCallback, useMemo } from "react";
 import { clusterNode, hiddenIds } from "../../src/city/collapse";
-import { colorForExtension, complexityColor, platformColor } from "../../src/city/colors";
+import { colorForExtension, platformColor } from "../../src/city/colors";
+import { severityByFile, severityUnder, SEVERITY_COLOR } from "../../src/city/findings";
 import { EMPTY_FOLDER_PLATE_HEIGHT } from "../../src/city/geometry";
 import { useCityStore } from "../../src/city/store";
-import type { CityNode } from "../../src/types/cityModel";
+import type { CityNode, Severity } from "../../src/types/cityModel";
 import { ArchitectureLayer } from "./ArchitectureLayer";
 import { BoxEdges } from "./BoxEdges";
 import { CameraRig } from "./CameraRig";
 import { CollapseController } from "./CollapseController";
 import { EmptyFolderOutlines } from "./EmptyFolderOutlines";
-import { ErrorPulse } from "./ErrorPulse";
 import { InstancedBoxes } from "./InstancedBoxes";
 import { Labels } from "./Labels";
 import { Sun } from "./Sun";
@@ -57,17 +57,25 @@ export default function CityScene({ showStats }: { showStats: boolean }) {
     };
   }, [city, collapsedIds, collapseIndex]);
 
-  const fileColor = layers.complexity ? complexityColor : buildingColor;
+  const findings = city?.findings;
+  const errors = layers.errors;
+  const fileSeverity = useMemo(() => (errors ? severityByFile(findings ?? []) : new Map<string, Severity>()), [errors, findings]);
+
+  const fileColor = useCallback(
+    (node: CityNode) => {
+      const severity = fileSeverity.get(node.id);
+      return severity ? SEVERITY_COLOR[severity] : buildingColor(node);
+    },
+    [fileSeverity],
+  );
 
   const clusterColor = useCallback(
     (node: CityNode) => {
-      const info = collapseIndex?.info.get(node.id);
-      if (layers.complexity) {
-        return complexityColor({ ...node, metrics: { complexity: info?.maxComplexity, cycle: info?.hasCycle ? 1 : undefined } });
-      }
-      return colorForExtension(info?.dominantExtension);
+      const severity = collapseIndex && errors ? severityUnder(node.id, collapseIndex.children, fileSeverity) : null;
+      if (severity) return SEVERITY_COLOR[severity];
+      return colorForExtension(collapseIndex?.info.get(node.id)?.dominantExtension);
     },
-    [collapseIndex, layers.complexity],
+    [collapseIndex, errors, fileSeverity],
   );
 
   if (!city) return null;
@@ -115,7 +123,6 @@ export default function CityScene({ showStats }: { showStats: boolean }) {
           <EmptyFolderOutlines nodes={scene.emptyFolders} />
         </>
       )}
-      {layers.errors && <ErrorPulse files={scene.files} clusters={scene.clusters} />}
       <ArchitectureLayer hidden={scene.hidden} />
       <Labels folders={scene.openFolders} clusters={scene.clusters} />
       {showStats && <Stats />}

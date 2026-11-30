@@ -81,3 +81,29 @@ describe("city store", () => {
     expect(useCityStore.getState().cameraRequest).toMatchObject({ nodeId: "src/db.py", instant: false });
   });
 });
+
+describe("fullscreen and code toggle", () => {
+  it("starts windowed with code on click switched on", () => {
+    const state = useCityStore.getState();
+    expect(state.fullscreen).toBe(false);
+    expect(state.showCodeOnClick).toBe(true);
+  });
+
+  it("opens the code on file click only while the toggle is on", () => {
+    useCityStore.getState().setCity(city);
+    useCityStore.getState().setShowCodeOnClick(false);
+    useCityStore.getState().select("src/main.py");
+    expect(useCityStore.getState().selectedId).toBe("src/main.py");
+    expect(useCityStore.getState().codeOpened).toBe(false);
+    useCityStore.getState().setShowCodeOnClick(true);
+    useCityStore.getState().select("src/main.py");
+    expect(useCityStore.getState().codeOpened).toBe(true);
+  });
+
+  it("remembers the fullscreen flag", () => {
+    useCityStore.getState().setFullscreen(true);
+    expect(useCityStore.getState().fullscreen).toBe(true);
+    useCityStore.getState().setFullscreen(false);
+    expect(useCityStore.getState().fullscreen).toBe(false);
+  });
+});

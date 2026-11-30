@@ -1,15 +1,17 @@
-// Draws many architecture shapes (boxes, cylinders or spheres) with one draw call and makes them clickable.
+// Draws many architecture shapes (boxes, cylinders or spheres) with one draw call, blinks the selected one and makes them clickable.
 "use client";
 
-import { useThree, type ThreeEvent } from "@react-three/fiber";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
 import { Color, InstancedMesh, Object3D } from "three";
 import type { ArchShape, ShapeKind } from "../../src/city/architecture";
-import { SELECTED_COLOR, architectureColor } from "../../src/city/colors";
+import { BLINK_SPEED, blinkAmount } from "../../src/city/blink";
+import { architectureColor } from "../../src/city/colors";
 import { useCityStore } from "../../src/city/store";
 
 const helper = new Object3D();
 const tint = new Color();
+const WHITE = new Color("#ffffff");
 const CLICK_DRAG_LIMIT = 4;
 const SELECTED_GROWTH = 0.15;
 
@@ -37,11 +39,21 @@ export function InstancedShapes({ shapes, geometry }: { shapes: ArchShape[]; geo
     const mesh = meshRef.current;
     if (!mesh) return;
     shapes.forEach((shape, index) => {
-      mesh.setColorAt(index, tint.set(shape.archId === selectedArchId ? SELECTED_COLOR : architectureColor(shape.kind)));
+      mesh.setColorAt(index, tint.set(architectureColor(shape.kind)));
     });
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     invalidate();
   }, [shapes, selectedArchId, invalidate]);
+
+  useFrame(({ clock }) => {
+    const mesh = meshRef.current;
+    if (!mesh || !mesh.instanceColor || selectedArchId === null) return;
+    const index = shapes.findIndex((shape) => shape.archId === selectedArchId);
+    if (index < 0) return;
+    mesh.setColorAt(index, tint.set(architectureColor(shapes[index].kind)).lerp(WHITE, blinkAmount(clock.elapsedTime * BLINK_SPEED)));
+    mesh.instanceColor.needsUpdate = true;
+    invalidate();
+  });
 
   if (shapes.length === 0) return null;
 

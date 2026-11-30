@@ -61,7 +61,7 @@ def test_city_contains_architecture_elements():
     ]
 
 
-def test_city_contains_complexity_cycles_blast_radius_and_findings():
+def test_city_contains_cycles_blast_radius_and_findings():
     code_a = "import b\n\n\ndef f(x):\n    if x and x > 1:\n        return b.g(x)\n    return 0\n"
     code_b = "import a\n\n\ndef g(x):\n    return eval(x)\n"
     scan = {
@@ -74,11 +74,11 @@ def test_city_contains_complexity_cycles_blast_radius_and_findings():
     }  # fmt: skip
     body = client.post("/city", json=scan).json()
     nodes = {n["id"]: n for n in body["nodes"]}
-    assert nodes["a.py"]["metrics"]["complexity"] == 3
+    assert "complexity" not in nodes["a.py"]["metrics"]
     assert nodes["a.py"]["metrics"]["cycle"] == nodes["b.py"]["metrics"]["cycle"] == 1
     assert nodes["a.py"]["metrics"]["cycleSize"] == 2
     assert "cycle" not in nodes["c.py"]["metrics"]
     assert nodes["a.py"]["metrics"]["blastRadius"] == 2
-    assert {s["name"]: s["complexity"] for s in body["symbols"]} == {"f": 3, "g": 1}
+    assert all("complexity" not in s for s in body["symbols"])
     assert any(f["fileId"] == "b.py" and f["line"] == 5 and f["severity"] == "high" for f in body["findings"])
     assert all(set(f) == {"id", "fileId", "line", "rule", "message", "severity", "source"} for f in body["findings"])

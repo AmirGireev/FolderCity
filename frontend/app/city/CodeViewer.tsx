@@ -60,13 +60,14 @@ export function CodeViewer({ height, style }: { height?: number; style?: CSSProp
   const contents = useCityStore((state) => state.contents);
   const highlightLines = useCityStore((state) => state.highlightLines);
   const select = useCityStore((state) => state.select);
+  const showCode = useCityStore((state) => state.showCodeOnClick);
 
   const fileSymbols = useMemo(
     () => (node && symbols ? symbols.filter((symbol) => symbol.fileId === node.id) : []),
     [node, symbols],
   );
 
-  if (!node || (node.type !== "file" && node.type !== "empty_file")) return null;
+  if (!showCode || !node || (node.type !== "file" && node.type !== "empty_file")) return null;
   const content = contents.get(node.id);
 
   return (

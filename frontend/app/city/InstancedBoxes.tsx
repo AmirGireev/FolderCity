@@ -1,16 +1,18 @@
-// Draws many boxes with one draw call and reports hover, click and double-click per box.
+// Draws many boxes with one draw call, blinks the selected one between white and its color, and reports hover and clicks.
 "use client";
 
-import { useThree, type ThreeEvent } from "@react-three/fiber";
-import { useLayoutEffect, useRef } from "react";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { Color, InstancedMesh, Object3D } from "three";
-import { HOVER_COLOR, SELECTED_COLOR } from "../../src/city/colors";
+import { BLINK_SPEED, HOVER_LIGHTEN, blinkAmount } from "../../src/city/blink";
+import { lighten } from "../../src/city/colors";
 import { useCityStore } from "../../src/city/store";
 import type { CityNode } from "../../src/types/cityModel";
 
 const CLICK_DRAG_LIMIT = 4;
 const helper = new Object3D();
 const tint = new Color();
+const WHITE = new Color("#ffffff");
 
 interface Props {
   nodes: CityNode[];
@@ -42,16 +44,26 @@ export function InstancedBoxes({ nodes, colorOf, minHeight = 0, opacity = 1, sha
     invalidate();
   }, [nodes, minHeight, invalidate]);
 
+  const selectedIndex = useMemo(() => nodes.findIndex((node) => node.id === selectedId), [nodes, selectedId]);
+
   useLayoutEffect(() => {
     const mesh = meshRef.current;
     if (!mesh) return;
     nodes.forEach((node, index) => {
-      const base = node.id === selectedId ? SELECTED_COLOR : node.id === hoverId ? HOVER_COLOR : colorOf(node);
-      mesh.setColorAt(index, tint.set(base));
+      const base = colorOf(node);
+      mesh.setColorAt(index, node.id === hoverId && node.id !== selectedId ? lighten(base, HOVER_LIGHTEN) : tint.set(base));
     });
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     invalidate();
   }, [nodes, colorOf, hoverId, selectedId, invalidate]);
+
+  useFrame(({ clock }) => {
+    const mesh = meshRef.current;
+    if (!mesh || selectedIndex < 0 || !mesh.instanceColor) return;
+    mesh.setColorAt(selectedIndex, tint.set(colorOf(nodes[selectedIndex])).lerp(WHITE, blinkAmount(clock.elapsedTime * BLINK_SPEED)));
+    mesh.instanceColor.needsUpdate = true;
+    invalidate();
+  });
 
   const nodeAt = (event: ThreeEvent<MouseEvent | PointerEvent>) =>
     event.instanceId === undefined ? undefined : nodes[event.instanceId];

@@ -75,7 +75,6 @@ def test_required_fields_match_schema():
         lambda d: d["findings"][0].update(severity="critical"),
         lambda d: d["findings"][0].update(source="human"),
         lambda d: d["findings"][0].update(line=0),
-        lambda d: d["symbols"][0].update(complexity=0),
     ],
 )
 def test_invalid_data_rejected_by_both(mutate):
