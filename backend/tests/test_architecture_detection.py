@@ -283,3 +283,14 @@ def test_detection_on_this_projects_own_backend():
     assert ("api", "POST /city", "app/main.py") in found
     assert ("api", "POST /import/github", "app/main.py") in found
     assert ("server", "Dockerfile: python:3.12-slim (port 8000)", "Dockerfile") in found
+
+
+def test_raw_sql_stays_fast_on_minified_files_and_still_finds_normal_sql():
+    import time
+
+    minified = "var a=" + ",".join('"x%d"' % i for i in range(40_000)) + ";select\n"
+    normal = "cur.execute('SELECT id FROM students WHERE id = 1')\n"
+    start = time.time()
+    assert database.raw_sql("a.min.js", minified) == []
+    assert time.time() - start < 2
+    assert labels(database.raw_sql("a.min.js", minified + normal)) == [("database", "SQL: students", 2)]

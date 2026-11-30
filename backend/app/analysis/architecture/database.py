@@ -8,6 +8,8 @@ from .rules import CODE, JAVASCRIPT, PYTHON, Finding, Rule, line_of
 SQL_FRAGMENT = (
     r"(?:SELECT\b[^;\n]*?\bFROM|INSERT\s+INTO|DELETE\s+FROM|UPDATE(?=\s+[\w.\"`\[\]]+\s+SET\b))\s+[\"`\[]?([A-Za-z_][\w.]*)"
 )
+MAX_SQL_LINE_CHARS = 1000
+SQL_KEYWORD = re.compile(r"select|insert|delete|update", re.IGNORECASE)
 SQL_QUOTED = re.compile(r"""["'`][^\n]*?\b""" + SQL_FRAGMENT)
 SQL_LINE_START = re.compile(r"^[ \t]*" + SQL_FRAGMENT, re.MULTILINE)
 SQL_LOWERCASE_STAR = re.compile(r"""["'`][^\n]*?\bselect\s+\*\s+from\s+[\"`\[]?([A-Za-z_][\w.]*)""")
@@ -41,10 +43,13 @@ def _single(label: str, pattern: re.Pattern[str], content: str) -> list[Finding]
 
 
 def raw_sql(path: str, content: str) -> list[Finding]:
+    if not SQL_KEYWORD.search(content):
+        return []
+    searchable = "\n".join(line if len(line) <= MAX_SQL_LINE_CHARS else "" for line in content.split("\n"))
     findings = []
     for pattern in (SQL_QUOTED, SQL_LINE_START, SQL_LOWERCASE_STAR):
-        for match in pattern.finditer(content):
-            findings.append(Finding("database", f"SQL: {match.group(1)}", line_of(content, match.start(1))))
+        for match in pattern.finditer(searchable):
+            findings.append(Finding("database", f"SQL: {match.group(1)}", line_of(searchable, match.start(1))))
     return findings
 
 
