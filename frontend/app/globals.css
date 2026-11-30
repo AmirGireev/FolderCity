@@ -941,13 +941,6 @@ input[type="checkbox"] {
 
 /* ---------- fullscreen and code toggle ---------- */
 
-.fix-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 0.4rem 0;
-}
-
 .fullscreen-bar {
   position: absolute;
   top: 0.6rem;
@@ -1007,7 +1000,7 @@ input[type="checkbox"] {
   flex: none !important;
 }
 
-/* ---------- metrics, findings and fix suggestions ---------- */
+/* ---------- metrics and findings ---------- */
 
 .metrics-info,
 .findings-info {
@@ -1026,8 +1019,7 @@ input[type="checkbox"] {
 }
 
 .metrics-info .note,
-.findings-info .note,
-.fix-view .note {
+.findings-info .note {
   margin: 0.25rem 0;
   color: var(--muted);
   font-size: 0.78rem;
@@ -1091,43 +1083,6 @@ input[type="checkbox"] {
   color: #c4cdd6;
   font-size: 0.8rem;
   word-break: break-word;
-}
-
-.error-note {
-  color: var(--danger) !important;
-}
-
-.diff {
-  margin: 0.4rem 0;
-  padding: 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg);
-  font-size: 0.75rem;
-  overflow: auto;
-}
-
-.diff-line {
-  display: block;
-  white-space: pre;
-}
-
-.diff-line.add {
-  background: rgba(52, 211, 153, 0.15);
-  color: #34d399;
-}
-
-.diff-line.remove {
-  background: rgba(248, 113, 113, 0.15);
-  color: #f87171;
-}
-
-.diff-line.hunk {
-  color: var(--accent);
-}
-
-.diff-line.header {
-  color: var(--muted);
 }
 
 .findings-info summary {

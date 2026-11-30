@@ -1,11 +1,10 @@
-# The endpoints of the AI assistant: /index, /ask, /fix and /assistant/status.
+# The endpoints of the AI assistant: /index, /ask and /assistant/status.
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from .ai import AssistantError, AssistantService, get_service
 from .ai.assistant import MAX_QUESTION_CHARS
 from .analysis import analyze
-from .autofix import MAX_CONTENT_CHARS, MAX_PATH_CHARS, propose_fix
 from .scan.model import ScanResult
 from .scan.rules import MAX_FILES
 
@@ -17,13 +16,6 @@ router = APIRouter()
 class AskRequest(BaseModel):
     repoHash: str = Field(min_length=1, max_length=128)
     question: str = Field(max_length=MAX_QUESTION_CHARS * 4)
-
-
-class FixRequest(BaseModel):
-    path: str = Field(min_length=1, max_length=MAX_PATH_CHARS)
-    content: str = Field(max_length=MAX_CONTENT_CHARS)
-    rule: str = Field(min_length=1, max_length=40)
-    line: int = Field(ge=1)
 
 
 def _client_key(request: Request) -> str:
@@ -74,23 +66,4 @@ def ask(body: AskRequest, request: Request, service: AssistantService = Depends(
         "references": [{"file": r.file, "startLine": r.startLine, "endLine": r.endLine} for r in answer.references],
         "mode": answer.mode,
         "cached": answer.cached,
-    }
-
-
-@router.post("/fix")
-def fix(body: FixRequest, request: Request, service: AssistantService = Depends(get_service)) -> dict[str, object]:
-    _limit(service.ask_limiter, request)
-    try:
-        result = propose_fix(service.llm, body.path, body.content, body.rule, body.line)
-    except AssistantError as err:
-        raise HTTPException(status_code=err.status_code, detail=err.message) from err
-    return {
-        "ok": result.ok,
-        "reason": result.reason,
-        "startLine": result.start_line,
-        "endLine": result.end_line,
-        "explanation": result.explanation,
-        "diff": result.diff,
-        "before": result.before,
-        "after": result.after,
     }

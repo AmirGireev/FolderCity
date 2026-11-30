@@ -1,13 +1,9 @@
-// Helpers for lint and rule findings: worst severity per file or folder, finding colors and which files can be fixed.
+// Helpers for lint and rule findings: worst severity per file or folder, finding colors, important rules and third-party code.
 import type { CityNode, Finding, Severity } from "../types/cityModel";
 
 export const SEVERITY_RANK: Record<Severity, number> = { low: 1, medium: 2, high: 3 };
 
 export const SEVERITY_COLOR: Record<Severity, string> = { low: "#f87171", medium: "#ef4444", high: "#dc2626" };
-
-export const FIXABLE_STYLE_RULES = ["F401", "F811", "F821", "F841", "B006", "B007", "B904"];
-
-export const FIXABLE_EXTENSIONS = [".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"];
 
 export function worseOf(a: Severity | null, b: Severity | null): Severity | null {
   if (a === null) return b;
@@ -65,12 +61,6 @@ export function isThirdParty(fileId: string, content?: string | null): boolean {
 
 export function markedFindings(findings: Finding[], contents: ReadonlyMap<string, string | null>): Finding[] {
   return findings.filter((finding) => isImportantRule(finding.rule) && !isThirdParty(finding.fileId, contents.get(finding.fileId)));
-}
-
-export function canSuggestFix(finding: Pick<Finding, "fileId" | "rule">, content?: string | null): boolean {
-  const name = finding.fileId.toLowerCase();
-  const isFixable = isImportantRule(finding.rule) || FIXABLE_STYLE_RULES.includes(finding.rule);
-  return isFixable && !isThirdParty(finding.fileId, content) && FIXABLE_EXTENSIONS.some((extension) => name.endsWith(extension));
 }
 
 export function countBySeverity(findings: Finding[]): Record<Severity, number> {
