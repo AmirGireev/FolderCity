@@ -47,8 +47,16 @@ STRING_LITERAL = re.compile(r"\"[^\"\n]*\"|'[^'\n]*'")
 IDENTIFIER = re.compile(r"[A-Za-z_]\w*")
 
 
+FIXABLE_STYLE_RULES = {"F401", "F811", "F821", "F841", "B006", "B007", "B904"}
+REMOVAL_RULES = {"F401", "F811", "F841"}
+
+
 def is_security_rule(rule: str) -> bool:
     return rule.startswith("S") or rule.startswith("FC")
+
+
+def is_fixable_rule(rule: str) -> bool:
+    return is_security_rule(rule) or rule in FIXABLE_STYLE_RULES
 
 
 def _identifiers(text: str) -> set[str]:
@@ -109,6 +117,19 @@ def verify_patch(path: str, before: str, after: str, target: Finding) -> Optiona
     return None
 
 
+SIMPLE_IMPORT = re.compile(r"^import\s+[\w.]+(\s+as\s+\w+)?\s*$")
+
+
+def drop_unused_imports(path: str, before: str, after: str) -> str:
+    known = _signature(find_findings({path: before}))
+    new = [f for f in find_findings({path: after}) if f.rule == "F401" and (f.rule, f.message) not in known]
+    lines = after.split("\n")
+    for finding in sorted(new, key=lambda item: item.line, reverse=True):
+        if 1 <= finding.line <= len(lines) and SIMPLE_IMPORT.match(lines[finding.line - 1]):
+            del lines[finding.line - 1]
+    return "\n".join(lines)
+
+
 def make_diff(path: str, before: str, after: str) -> str:
     diff = difflib.unified_diff(
         before.splitlines(), after.splitlines(), fromfile=f"a/{path}", tofile=f"b/{path}", lineterm="", n=3
@@ -134,8 +155,8 @@ def propose_fix(llm: Optional[LLM], path: str, content: str, rule: str, line: in
         raise FixInputError("The file is missing or too large.")
     if not supports_fix(path):
         raise FixInputError("Auto-fix works for Python, JavaScript and TypeScript files.")
-    if not is_security_rule(rule):
-        raise FixInputError("Auto-fix is only offered for security findings.")
+    if not is_fixable_rule(rule):
+        raise FixInputError("Auto-fix is not offered for this kind of finding.")
     content = content.removeprefix("﻿").replace("\r\n", "\n")
 
     findings = find_findings({path: content})
@@ -156,9 +177,11 @@ def propose_fix(llm: Optional[LLM], path: str, content: str, rule: str, line: in
         return FixResult(False, err.message)
 
     old_text = "\n".join(lines[patch.start_line - 1 : patch.end_line])
-    if discards_the_code(old_text, patch.replacement):
+    if rule not in REMOVAL_RULES and discards_the_code(old_text, patch.replacement):
         return FixResult(False, "The suggestion only removes or replaces the code instead of fixing the cause.")
     patched = apply_patch(content, patch, context.import_line)
+    if language_of(path) == "python":
+        patched = drop_unused_imports(path, content, patched)
     problem = verify_patch(path, content, patched, target)
     if problem is not None:
         return FixResult(False, problem)

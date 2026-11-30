@@ -105,7 +105,8 @@ describe("finding helpers", () => {
     expect(["a.py", "a.ts", "A.TSX", "x/y.js", "m.mjs"].every((f) => fix(f))).toBe(true);
     expect(["A.cs", "a.java", "README.md", "a.c"].some((f) => fix(f))).toBe(false);
     expect(fix("a.py", "FC001")).toBe(true);
-    expect(["F821", "F401", "B006"].some((rule) => fix("a.py", rule))).toBe(false);
+    expect(["F821", "F401", "B006", "F841"].every((rule) => fix("a.py", rule))).toBe(true);
+    expect(["E501", "F403", "B018"].some((rule) => fix("a.py", rule))).toBe(false);
   });
 
   it("turns the findings layer on when there is data", () => {

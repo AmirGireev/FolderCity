@@ -5,6 +5,8 @@ export const SEVERITY_RANK: Record<Severity, number> = { low: 1, medium: 2, high
 
 export const SEVERITY_COLOR: Record<Severity, string> = { low: "#f87171", medium: "#ef4444", high: "#dc2626" };
 
+export const FIXABLE_STYLE_RULES = ["F401", "F811", "F821", "F841", "B006", "B007", "B904"];
+
 export const FIXABLE_EXTENSIONS = [".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"];
 
 export function worseOf(a: Severity | null, b: Severity | null): Severity | null {
@@ -45,8 +47,8 @@ export function severityUnder(
 
 export function canSuggestFix(finding: Pick<Finding, "fileId" | "rule">): boolean {
   const name = finding.fileId.toLowerCase();
-  const isSecurity = finding.rule.startsWith("S") || finding.rule.startsWith("FC");
-  return isSecurity && FIXABLE_EXTENSIONS.some((extension) => name.endsWith(extension));
+  const isFixable = finding.rule.startsWith("S") || finding.rule.startsWith("FC") || FIXABLE_STYLE_RULES.includes(finding.rule);
+  return isFixable &&FIXABLE_EXTENSIONS.some((extension) => name.endsWith(extension));
 }
 
 export function countBySeverity(findings: Finding[]): Record<Severity, number> {

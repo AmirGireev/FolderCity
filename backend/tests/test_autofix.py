@@ -17,6 +17,7 @@ from app.autofix import (
     FixNotConfigured,
     apply_patch,
     discards_the_code,
+    is_fixable_rule,
     is_security_rule,
     count_syntax_errors,
     make_diff,
@@ -201,11 +202,12 @@ def test_the_code_check_keeps_real_fixes_and_catches_discarding():
     assert discards_the_code("  return eval(code);", "   ")
 
 
-def test_only_security_findings_get_a_fix():
-    with pytest.raises(FixInputError, match="only offered for security"):
-        propose_fix(FakeLLM("{}"), "a.py", "import os\n", "F401", 1)
+def test_only_some_kinds_of_findings_get_a_fix():
+    with pytest.raises(FixInputError, match="not offered"):
+        propose_fix(FakeLLM("{}"), "a.py", "import os\n", "E501", 1)
     assert is_security_rule("S608") and is_security_rule("FC003")
-    assert not is_security_rule("F821") and not is_security_rule("B006")
+    assert is_fixable_rule("F821") and is_fixable_rule("B006") and is_fixable_rule("S105")
+    assert not is_fixable_rule("E501") and not is_fixable_rule("F403")
 
 
 def test_input_errors_and_missing_model():
@@ -346,3 +348,22 @@ def test_failed_answers_get_a_clear_reason():
     for reply, expected in (('{"startLine": 1, "endLine"', "cut off"), ("{nope}", "not valid JSON"), (json.dumps({"startLine": 1}), "wrong format")):
         result = propose_fix(FakeLLM(reply), "a.js", JS, "FC002", 2)
         assert not result.ok and expected in result.reason
+
+
+PICKLE = "import pickle\n\n\ndef read_message(data):\n    return pickle.loads(data)\n"
+
+
+@needs_ruff
+def test_an_import_that_the_patch_makes_unused_is_removed():
+    reply = json.dumps({"startLine": 5, "endLine": 5, "replacement": "    return json.loads(data)", "explanation": "Reads plain data only.", "addImport": "import json"})
+    result = propose_fix(FakeLLM(reply), "cache.py", PICKLE, "S301", 5)
+    assert result.ok
+    assert "-import pickle" in result.diff and "+import json" in result.diff and "+    return json.loads(data)" in result.diff
+
+
+@needs_ruff
+def test_imports_that_were_already_unused_are_left_alone():
+    code = "import os\nimport pickle\n\n\ndef read_message(data):\n    return pickle.loads(data)\n"
+    reply = json.dumps({"startLine": 6, "endLine": 6, "replacement": "    return json.loads(data)", "explanation": "x", "addImport": "import json"})
+    result = propose_fix(FakeLLM(reply), "cache.py", code, "S301", 6)
+    assert "-import os" not in result.diff

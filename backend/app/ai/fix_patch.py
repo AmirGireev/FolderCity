@@ -12,7 +12,7 @@ CONTEXT_LINES = 12
 MAX_REPLACEMENT_LINES = 60
 MAX_EXPLANATION_CHARS = 240
 MAX_IMPORT_CHARS = 200
-FIX_MAX_TOKENS = 1500
+FIX_MAX_TOKENS = 8000
 
 SYSTEM_PROMPT = (
     "You fix exactly one lint or security finding in a code snippet.\n"
@@ -23,6 +23,8 @@ SYSTEM_PROMPT = (
     "- Fix the root cause the way a security expert would (for example a parameterized query with separate values, "
     "a value read from the environment, a safe parser instead of eval). Keep the behavior and the indentation style.\n"
     "- Never delete the code, replace it with a constant, or weaken it just to make the finding disappear. "
+    "Only for unused imports, unused variables and redefinitions (F401, F841, F811) removing the unused line is the correct fix. "
+    "For an undefined name (F821) add the missing import or correct the name; never delete type annotations just to hide it. "
     "Change as little as possible and do not add code that is not needed.\n"
     "- Reply with one JSON object and nothing else: "
     '{"startLine": integer, "endLine": integer, "replacement": string, "explanation": string}\n'
