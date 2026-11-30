@@ -87,6 +87,12 @@ SAFE = [
     ("masked password argument", "a.py", "def f(url):\n    return url.replace(password='********')\n"),
     ("dictionary with token names", "a.py", "TOKEN_BEGIN = 1\nNAMES = {\n    TOKEN_BEGIN: 'begin of block',\n}\n"),
     ("docstring with an example url", "a.py", "def f():\n    \"\"\"Example: https://user:pass@host/path\"\"\"\n"),
+    ("javascript redirect to a fixed path", "a.js", "function f(req, res) {\n  const id = req.params.id;\n  res.redirect('/user/' + id);\n}\n"),
+    ("javascript redirect with a word from a name", "a.js", "function f(req, res) {\n  const user = req.body.user;\n  res.redirect('/user/0');\n}\n"),
+    ("javascript download with a root folder", "a.js", "function f(req, res) {\n  res.download(req.params.file, { root: '/files' });\n}\n"),
+    ("python redirect to a fixed path", "a.py", "from flask import request, redirect\n\n\ndef f():\n    return redirect('/user/' + request.args['id'])\n"),
+    ("github workflow permissions", ".github/workflows/ci.yml", "permissions:\n  id-token: write\n"),
+    ("demo password in an examples folder", "examples/app.py", "def f(hash):\n    return hash(password='foobar123')\n"),
 ]
 
 

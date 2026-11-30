@@ -29,6 +29,19 @@ def _ordered(root: Node) -> list[Node]:
     return result
 
 
+STRING_LITERAL = re.compile(r"'(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"")
+TEMPLATE_LITERAL = re.compile(r"`((?:[^`\\]|\\.)*)`", re.DOTALL)
+LOCAL_PATH_START = re.compile(r"^\s*(['\"`])/(?!/)")
+ROOT_OPTION = re.compile(r"\broot\s*:")
+
+
+def _code_only(text: str) -> str:
+    def template(match: re.Match[str]) -> str:
+        return " ".join(re.findall(r"\$\{(.*?)\}", match.group(1)))
+
+    return STRING_LITERAL.sub('""', TEMPLATE_LITERAL.sub(template, text))
+
+
 class _Names:
     def __init__(self) -> None:
         self.server: set[str] = set()
@@ -37,8 +50,9 @@ class _Names:
     def kinds(self, text: str) -> tuple[bool, bool]:
         if CLEANED.match(text):
             return False, False
-        server = bool(SERVER_SOURCE.search(text)) or any(re.search(rf"\b{re.escape(name)}\b", text) for name in self.server)
-        browser = bool(BROWSER_SOURCE.search(text)) or any(re.search(rf"\b{re.escape(name)}\b", text) for name in self.browser)
+        code = _code_only(text)
+        server = bool(SERVER_SOURCE.search(code)) or any(re.search(rf"\b{re.escape(name)}\b", code) for name in self.server)
+        browser = bool(BROWSER_SOURCE.search(code)) or any(re.search(rf"\b{re.escape(name)}\b", code) for name in self.browser)
         return server, browser
 
     def remember(self, name: str, text: str) -> None:
@@ -84,9 +98,9 @@ def taint_hits_js(content: str, language: str) -> list[RuleHit]:
             first_server = first is not None and names.kinds(text(first))[0]
             if name in COMMAND_CALLS and first_server:
                 add("FC009", node, "A system command is built from request data. Attackers can run their own commands (command injection).", "high")
-            elif name in FILE_CALLS and first_server:
+            elif name in FILE_CALLS and first_server and not ROOT_OPTION.search(text(arguments)):
                 add("FC006", node, "A file path from the request is used to read or change a file. Attackers can reach other files (path traversal).", "high")
-            elif name.endswith(".redirect") and first_server:
+            elif name.endswith(".redirect") and first_server and not LOCAL_PATH_START.match(text(first)):
                 add("FC007", node, "The user is redirected to an address from the request. This can send people to attacker sites (open redirect).", "medium")
             elif name in ("document.write", "document.writeln") and first is not None and any(names.kinds(text(first))):
                 add("FC014", node, "Data from the page address or a request is written into the page as HTML (cross-site scripting).", "medium")

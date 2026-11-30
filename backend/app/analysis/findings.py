@@ -12,7 +12,7 @@ from typing import Optional
 from ..models import Finding
 from ..scan.model import ScanFile
 from .parsing import language_of
-from .rules_security import is_test_path, scan_rules
+from .rules_security import is_low_priority_path, scan_rules
 
 RUFF_SELECT = "E9,F,B,S"
 RUFF_IGNORE = "S101,S603,S607,B008"
@@ -63,6 +63,8 @@ def adjust_finding(finding: Finding, line_text: str) -> Optional[Finding]:
         return finding.model_copy(update={"severity": severity})
     if finding.rule in ("S102", "S307") and CONSTANT_CODE.search(line_text):
         return None
+    if finding.rule in ("S102", "S307") and "compile(" in line_text:
+        return finding.model_copy(update={"severity": "medium"})
     if finding.rule in ("S105", "S106", "S107"):
         literal = QUOTED.search(line_text)
         value = literal.group(2) if literal else ""
@@ -75,7 +77,7 @@ def adjust_finding(finding: Finding, line_text: str) -> Optional[Finding]:
             return finding.model_copy(update={"severity": "low"})
     if finding.rule == "S704":
         return finding.model_copy(update={"severity": "low"})
-    if finding.rule.startswith("S") and is_test_path(finding.fileId):
+    if finding.rule.startswith("S") and is_low_priority_path(finding.fileId):
         return finding.model_copy(update={"severity": "low"})
     return finding
 
@@ -145,7 +147,7 @@ def find_findings(files: dict[str, str], use_ruff: bool = True) -> list[Finding]
             finding = Finding(
                 id=f"rules:{hit.rule}@{path}:{hit.line}", fileId=path, line=hit.line, rule=hit.rule,
                 message=_clean(hit.message), source="rules",  # type: ignore[arg-type]
-                severity="low" if is_test_path(path) else hit.severity,  # type: ignore[arg-type]
+                severity="low" if is_low_priority_path(path) else hit.severity,  # type: ignore[arg-type]
             )
             found.setdefault(finding.id, finding)
     return sorted(found.values(), key=lambda f: (f.fileId, f.line, f.rule, f.source))

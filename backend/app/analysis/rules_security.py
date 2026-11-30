@@ -43,6 +43,14 @@ def is_test_path(path: str) -> bool:
     return "/test" in "/" + lowered or name.startswith("test_") or ".test." in name or ".spec." in name or "__tests__" in lowered
 
 
+SAMPLE_FOLDERS = {"example", "examples", "sample", "samples", "demo", "demos", "fixtures", "docs"}
+
+
+def is_low_priority_path(path: str) -> bool:
+    folders = path.lower().split("/")[:-1]
+    return is_test_path(path) or any(folder in SAMPLE_FOLDERS for folder in folders)
+
+
 def _line(node: Node) -> int:
     return node.start_point[0] + 1
 
@@ -284,13 +292,16 @@ def template_hits(content: str) -> list[RuleHit]:
 YAML_SECRET = re.compile(r"^\s*-?\s*([\w.-]*(pass(word|wd)?|pwd|secret|token|api[_-]?key|private[_-]?key)[\w.-]*)\s*:\s*[\"']?([^\s\"'#]{4,})[\"']?\s*(#.*)?$", re.IGNORECASE)
 
 
+YAML_NOT_SECRET_VALUES = {"null", "none", "true", "false", "write", "read", "none", "inherit", "required", "optional"}
+
+
 def yaml_hits(content: str) -> list[RuleHit]:
     hits: list[RuleHit] = []
     for number, text in enumerate(content.split("\n"), start=1):
         match = YAML_SECRET.match(text)
         if match is None or NOT_A_SECRET.search(match.group(1)) or PLACEHOLDER.search(match.group(4)):
             continue
-        if match.group(4).startswith(("$", "!", "&", "*", "{", "[", "|", ">")) or match.group(4).lower() in ("null", "none", "true", "false"):
+        if match.group(4).startswith(("$", "!", "&", "*", "{", "[", "|", ">")) or match.group(4).lower() in YAML_NOT_SECRET_VALUES:
             continue
         hits.append(RuleHit("FC001", number, f"A value for '{match.group(1)}' is written directly in this configuration file. Use an environment variable or a secret store.", "medium"))
     return hits
@@ -300,12 +311,12 @@ def scan_rules(path: str, content: str) -> list[RuleHit]:
     if path.lower().endswith(TEMPLATE_EXTENSIONS):
         return template_hits(content)
     if path.lower().endswith((".yaml", ".yml")):
-        return yaml_hits(content)
+        return [] if "/workflows/" in "/" + path.lower() else yaml_hits(content)
     language = language_of(path)
     if language != "python" and language not in JAVASCRIPT_FAMILY:
         return []
     root, source = parse(language, content)
-    secret_severity = "low" if is_test_path(path) else "high"
+    secret_severity = "low" if is_low_priority_path(path) else "high"
     hits: list[RuleHit] = []
     stack = [root]
     while stack:

@@ -18,7 +18,8 @@ FILE_CALLS = {"open", "send_file", "os.remove", "os.unlink", "os.rename", "shuti
 REDIRECT_CALLS = {"redirect", "HttpResponseRedirect", "HttpResponsePermanentRedirect"}
 TEMPLATE_CALLS = {"render_template_string", "Template", "jinja2.Template"}
 COMMAND_CALLS = {"os.system", "os.popen", "subprocess.run", "subprocess.Popen", "subprocess.call", "subprocess.check_output", "subprocess.check_call", "subprocess.getoutput"}
-PATH_METHODS = {"read_text", "read_bytes", "write_text", "write_bytes", "unlink"}
+LOCAL_PATH_START = re.compile(r"""^\(?\s*[rbuf]*['"]{1,3}/(?!/)""", re.IGNORECASE)
+PATH_METHODS ={"read_text", "read_bytes", "write_text", "write_bytes", "unlink"}
 HTML_WRAPPERS ={"Markup", "mark_safe", "HttpResponse", "make_response"}
 
 
@@ -114,7 +115,8 @@ class _Scan:
             if self.is_tainted(self._argument(node, "file" if name == "open" else "path")):
                 self.add("FC006", node, "A file path from the request is used to read or change a file. Attackers can reach other files (path traversal).", "high")
         elif name in REDIRECT_CALLS:
-            if self.is_tainted(self._argument(node, "url")):
+            target = self._argument(node, "url")
+            if self.is_tainted(target) and not LOCAL_PATH_START.match(self.text(target)):
                 self.add("FC007", node, "The user is redirected to an address from the request. This can send people to attacker sites (open redirect).", "medium")
         elif name in TEMPLATE_CALLS or last == "from_string":
             if self.is_tainted(self._argument(node, "source")):
