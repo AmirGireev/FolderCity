@@ -65,7 +65,7 @@ def test_the_message_never_contains_the_secret_value():
 
 def test_eval_and_exec_in_python():
     assert hits("a.py", 'eval(user_input)\nexec("print(1)")\nresult = eval("1+1")\nobj.eval(x)\n') == [
-        ("FC002", 1, "high"), ("FC002", 2, "medium"), ("FC002", 3, "medium"),
+        ("FC002", 1, "high"), ("FC002", 2, "low"), ("FC002", 3, "low"),
     ]  # fmt: skip
 
 
@@ -114,7 +114,7 @@ def test_severity_of_rules(rule, severity):
 
 @needs_ruff
 def test_ruff_finds_security_and_correctness_problems_on_a_copy():
-    code = 'import subprocess\npassword = "hunter2"\neval("1+1")\nx = undefined_name\ncur.execute("SELECT * FROM t WHERE a=" + a)\nsubprocess.run("ls", shell=True)\n'
+    code = 'import subprocess\npassword = "hunter2"\neval(input())\nx = undefined_name\ncur.execute("SELECT * FROM t WHERE a=" + a)\nsubprocess.run("ls", shell=True)\n'
     found = {(f.rule, f.line) for f in find_findings({"app/a.py": code})}
     assert {("S105", 2), ("S307", 3), ("F821", 4), ("S608", 5), ("S602", 6)} <= found
 
@@ -128,7 +128,7 @@ def test_findings_carry_file_line_rule_text_severity_and_source():
 
 @needs_ruff
 def test_own_rules_are_skipped_where_ruff_already_reported_the_same_line():
-    found = find_findings({"a.py": 'password = "hunter2"\neval("1")\ncur.execute("SELECT * FROM t WHERE a=" + a)\n'})
+    found = find_findings({"a.py": 'password = "hunter2"\neval(input())\ncur.execute("SELECT * FROM t WHERE a=" + a)\n'})
     assert {f.source for f in found if f.line in (1, 2, 3)} == {"ruff"}
 
 

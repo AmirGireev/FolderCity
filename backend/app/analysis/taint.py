@@ -18,7 +18,8 @@ FILE_CALLS = {"open", "send_file", "os.remove", "os.unlink", "os.rename", "shuti
 REDIRECT_CALLS = {"redirect", "HttpResponseRedirect", "HttpResponsePermanentRedirect"}
 TEMPLATE_CALLS = {"render_template_string", "Template", "jinja2.Template"}
 COMMAND_CALLS = {"os.system", "os.popen", "subprocess.run", "subprocess.Popen", "subprocess.call", "subprocess.check_output", "subprocess.check_call", "subprocess.getoutput"}
-HTML_WRAPPERS = {"Markup", "mark_safe", "HttpResponse", "make_response"}
+PATH_METHODS = {"read_text", "read_bytes", "write_text", "write_bytes", "unlink"}
+HTML_WRAPPERS ={"Markup", "mark_safe", "HttpResponse", "make_response"}
 
 
 class _Scan:
@@ -103,6 +104,8 @@ class _Scan:
             return
         name = self.text(function)
         last = name.rsplit(".", 1)[-1]
+        if function.type == "attribute" and last in PATH_METHODS and self.is_tainted(function.child_by_field_name("object")):
+            self.add("FC006", node, "A file path from the request is used to read or change a file. Attackers can reach other files (path traversal).", "high")
         if HTTP_CALLS.match(name):
             position = 1 if name.endswith(".request") else 0
             if self.is_tainted(self._argument(node, "url", position)):
@@ -117,7 +120,9 @@ class _Scan:
             if self.is_tainted(self._argument(node, "source")):
                 self.add("FC008", node, "A template is built from request data. Attackers can run code in the template (template injection).", "high")
         elif name in COMMAND_CALLS:
-            if self.is_tainted(self._argument(node, "args")):
+            command = self._argument(node, "args")
+            as_list = name.startswith("subprocess.") and command is not None and command.type in ("list", "tuple")
+            if not as_list and self.is_tainted(command):
                 self.add("FC009", node, "A system command is built from request data. Attackers can run their own commands (command injection).", "high")
         elif last in HTML_WRAPPERS:
             if self.is_tainted(self._argument(node, "content")):

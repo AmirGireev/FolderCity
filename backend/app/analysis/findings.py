@@ -31,6 +31,10 @@ COVERED_BY_RUFF = {
     "FC009": {"S602", "S604", "S605"},
 }  # fmt: skip
 
+CONSTANT_CODE = re.compile(r"\b(eval|exec)\(\s*[rbf]?['\"]")
+QUOTED = re.compile(r"[rbf]?(['\"])(.*?)\1")
+MASK = re.compile(r"^[*xX#.\-]{3,}$")
+PLACEHOLDER_VALUE = re.compile(r"(example|your[_ -]|changeme|change_me|placeholder|todo|dummy|<.*>)", re.IGNORECASE)
 PASSWORD_WORDS = re.compile(r"pass(word|wd)?|pwd", re.IGNORECASE)
 SECURITY_VALUE = re.compile(r"\b\w*(otp|token|pass|secret|key|session|nonce|salt|reset|code)\w*\s*=", re.IGNORECASE)
 WEAK_RANDOM_MESSAGE = "Predictable random numbers are used for a security value. Use the `secrets` module instead."
@@ -50,7 +54,27 @@ def adjust_finding(finding: Finding, line_text: str) -> Optional[Finding]:
             return None
         return finding.model_copy(update={"message": WEAK_RANDOM_MESSAGE, "severity": "medium"})
     if finding.rule == "S324":
-        return finding.model_copy(update={"severity": "high" if PASSWORD_WORDS.search(line_text) else "medium"})
+        if PASSWORD_WORDS.search(line_text):
+            severity = "high"
+        elif SECURITY_VALUE.search(line_text) or "token" in line_text.lower():
+            severity = "medium"
+        else:
+            severity = "low"
+        return finding.model_copy(update={"severity": severity})
+    if finding.rule in ("S102", "S307") and CONSTANT_CODE.search(line_text):
+        return None
+    if finding.rule in ("S105", "S106", "S107"):
+        literal = QUOTED.search(line_text)
+        value = literal.group(2) if literal else ""
+        if value and MASK.match(value):
+            return None
+        if "==" in line_text or "!=" in line_text:
+            if re.fullmatch(r"[a-z_#]+", value):
+                return None
+        if value and PLACEHOLDER_VALUE.search(value):
+            return finding.model_copy(update={"severity": "low"})
+    if finding.rule == "S704":
+        return finding.model_copy(update={"severity": "low"})
     if finding.rule.startswith("S") and is_test_path(finding.fileId):
         return finding.model_copy(update={"severity": "low"})
     return finding

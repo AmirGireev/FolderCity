@@ -9,6 +9,7 @@ from tree_sitter import Node
 from .parsing import JAVASCRIPT_FAMILY, language_of, parse, text_of
 from .rules_model import RuleHit
 from .taint import taint_hits
+from .taint_js import taint_hits_js
 
 SECRET_NAME = re.compile(
     r"(pass(word|wd)?|pwd|secret|api[_-]?key|apikey|token|private[_-]?key|access[_-]?key|credential|auth[_-]?key)",
@@ -27,7 +28,7 @@ TOKEN_PATTERNS = [
     re.compile(r"sk_live_[0-9A-Za-z]{16,}"),
     re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----"),
 ]
-URL_WITH_PASSWORD = re.compile(r"[A-Za-z][\w+.-]*://[^\s:/@'\"]+:[^\s@/'\"]+@[^\s'\"]+")
+URL_WITH_PASSWORD = re.compile(r"^\s*[A-Za-z][\w+.-]*://[^\s:/@'\"]+:[^\s@/'\"]+@[^\s'\"]+")
 SQL_TEXT = re.compile(
     r"\b(select\b.*\bfrom|insert\s+into|update\b.*\bset|delete\s+from|drop\s+(table|database)|alter\s+table)\b",
     re.IGNORECASE | re.DOTALL,
@@ -83,6 +84,8 @@ def _looks_secret(name: str, value: str) -> bool:
     if not SECRET_NAME.search(name) or NOT_A_SECRET.search(name):
         return False
     stripped = value.strip()
+    if re.search(r"\s", stripped) or stripped.lower().replace("_", "") == name.lower().replace("_", ""):
+        return False
     return len(stripped) >= MIN_SECRET_LENGTH and not PLACEHOLDER.search(stripped)
 
 
@@ -115,7 +118,7 @@ def _token_hit(node: Node, source: bytes, language: str) -> Optional[RuleHit]:
         return None
     if any(pattern.search(parts[0]) for pattern in TOKEN_PATTERNS):
         return RuleHit("FC001", _line(node), "A text that looks like an API key or private key is written directly in the code.", "high")
-    link = URL_WITH_PASSWORD.search(parts[0])
+    link = URL_WITH_PASSWORD.match(parts[0])
     if link is not None and not PLACEHOLDER.search(link.group(0)):
         return RuleHit("FC001", _line(node), "A web or database address with a user name and password is written directly in the code.", "high")
     return None
@@ -192,17 +195,41 @@ def _call_hits(node: Node, source: bytes, language: str) -> list[RuleHit]:
         parts = _string_parts(argument, source, language) if argument is not None else None
         literal = parts is not None and not parts[1]
         hits.append(
-            RuleHit("FC002", _line(node), f"{name}() runs text as code. Avoid it, or limit the input strictly.", "medium" if literal else "high")
+            RuleHit("FC002", _line(node), f"{name}() runs text as code. Avoid it, or limit the input strictly.", "low" if literal else "high")
         )
     elif language != "python" and name == "Function" and is_plain:
         hits.append(RuleHit("FC002", _line(node), "Function() builds code from text. Avoid it.", "high"))
     elif language != "python" and name in ("setTimeout", "setInterval") and is_plain and argument is not None:
         parts = _string_parts(argument, source, language)
-        if parts is not None:
+        joined_text = argument.type == "binary_expression" and _contains_string(argument, source, language)
+        if parts is not None or joined_text:
             hits.append(RuleHit("FC002", _line(node), f"{name}() with a string runs that text as code. Pass a function instead.", "medium"))
     if name in SQL_CALLS and argument is not None and _is_dynamic_sql(argument, source, language):
         hits.append(RuleHit("FC003", _line(node), "SQL text is built from strings. Use query parameters instead.", "high"))
     return hits
+
+
+JWT_UNVERIFIED = re.compile(r"verify_signature['\"]?\s*:\s*False|verify\s*=\s*False|algorithms\s*=\s*\[\s*['\"]none['\"]", re.IGNORECASE)
+
+
+def _jwt_hits(node: Node, source: bytes, language: str) -> list[RuleHit]:
+    function = node.child_by_field_name("function")
+    if language != "python" or function is None or not text_of(function, source).endswith("jwt.decode"):
+        return []
+    if JWT_UNVERIFIED.search(text_of(node, source)):
+        return [RuleHit("FC013", _line(node), "The signature of this token is not checked. Anyone can forge a token.", "high")]
+    return []
+
+
+def _contains_string(node: Node, source: bytes, language: str) -> bool:
+    stack = [node]
+    while stack:
+        current = stack.pop()
+        if _string_parts(current, source, language) is not None:
+            return True
+        if current.type in ("binary_expression", "parenthesized_expression"):
+            stack.extend(current.children)
+    return False
 
 
 def _autoescape_hits(node: Node, source: bytes, language: str) -> list[RuleHit]:
@@ -292,6 +319,7 @@ def scan_rules(path: str, content: str) -> list[RuleHit]:
         if node.type in ("call", "call_expression"):
             hits += _call_hits(node, source, language)
             hits += _autoescape_hits(node, source, language)
+            hits += _jwt_hits(node, source, language)
         elif node.type == "new_expression":
             constructor = node.child_by_field_name("constructor")
             if constructor is not None and text_of(constructor, source) == "Function" and language != "python":
@@ -299,5 +327,7 @@ def scan_rules(path: str, content: str) -> list[RuleHit]:
         stack.extend(node.children)
     if language == "python":
         hits += taint_hits(content)
+    else:
+        hits += taint_hits_js(content, language)
     unique ={(hit.rule, hit.line, hit.message): hit for hit in hits}
     return sorted(unique.values(), key=lambda hit: (hit.line, hit.rule, hit.message))
