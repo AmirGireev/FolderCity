@@ -2,28 +2,38 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import Optional
 
 from ..models import Finding
 from ..scan.model import ScanFile
 from .parsing import language_of
-from .rules_security import scan_rules
+from .rules_security import is_test_path, scan_rules
 
 RUFF_SELECT = "E9,F,B,S"
-RUFF_IGNORE = "S101,S311,S603,S607,B008"
+RUFF_IGNORE = "S101,S603,S607,B008"
 RUFF_TIMEOUT_SECONDS = 40
 MAX_MESSAGE_CHARS = 300
 
 HIGH_RULES = frozenset({
-    "S102", "S105", "S106", "S107", "S301", "S307", "S506", "S602", "S604", "S605", "S608", "S701",
-    "F821", "F822", "F823", "F631", "F632", "F702", "F706", "invalid-syntax", "E902",
+    "S102", "S105", "S106", "S107", "S301", "S307", "S501", "S506", "S602", "S604", "S605", "S608", "S701",
+    "S313", "S314", "S315", "S316", "S317", "S318", "S319", "S320",
+    "F822", "F823", "F631", "F632", "F702", "F706", "invalid-syntax", "E902",
 })  # fmt: skip
-LOW_RULES = frozenset({"F401", "F841", "F811", "S113", "S324", "B007", "B905", "S110", "S112"})
+LOW_RULES = frozenset({"F401", "F841", "F811", "S113", "B007", "B905", "S110", "S112", "S104", "F403", "F405", "B904"})
 
-COVERED_BY_RUFF = {"FC001": {"S105", "S106", "S107"}, "FC002": {"S102", "S307"}, "FC003": {"S608"}, "FC004": {"S701"}}
+COVERED_BY_RUFF = {
+    "FC001": {"S105", "S106", "S107"}, "FC002": {"S102", "S307"}, "FC003": {"S608"}, "FC004": {"S701"},
+    "FC009": {"S602", "S604", "S605"},
+}  # fmt: skip
+
+PASSWORD_WORDS = re.compile(r"pass(word|wd)?|pwd", re.IGNORECASE)
+SECURITY_VALUE = re.compile(r"\b\w*(otp|token|pass|secret|key|session|nonce|salt|reset|code)\w*\s*=", re.IGNORECASE)
+WEAK_RANDOM_MESSAGE = "Predictable random numbers are used for a security value. Use the `secrets` module instead."
 
 
 def severity_for(rule: str) -> str:
@@ -32,6 +42,18 @@ def severity_for(rule: str) -> str:
     if rule in LOW_RULES:
         return "low"
     return "medium"
+
+
+def adjust_finding(finding: Finding, line_text: str) -> Optional[Finding]:
+    if finding.rule == "S311":
+        if not SECURITY_VALUE.search(line_text):
+            return None
+        return finding.model_copy(update={"message": WEAK_RANDOM_MESSAGE, "severity": "medium"})
+    if finding.rule == "S324":
+        return finding.model_copy(update={"severity": "high" if PASSWORD_WORDS.search(line_text) else "medium"})
+    if finding.rule.startswith("S") and is_test_path(finding.fileId):
+        return finding.model_copy(update={"severity": "low"})
+    return finding
 
 
 def _clean(message: str) -> str:
@@ -82,6 +104,14 @@ def run_ruff(python_files: dict[str, str]) -> list[Finding]:
 def find_findings(files: dict[str, str], use_ruff: bool = True) -> list[Finding]:
     python_files = {p: c for p, c in files.items() if language_of(p) == "python"}
     ruff = run_ruff(python_files) if use_ruff else []
+    adjusted = []
+    for finding in ruff:
+        lines = python_files[finding.fileId].split("\n")
+        text = lines[finding.line - 1] if 1 <= finding.line <= len(lines) else ""
+        kept = adjust_finding(finding, text)
+        if kept is not None:
+            adjusted.append(kept)
+    ruff = adjusted
     covered = {(f.fileId, f.line, f.rule) for f in ruff}
     found: dict[str, Finding] = {f.id: f for f in ruff}
     for path, content in sorted(files.items()):
@@ -90,7 +120,8 @@ def find_findings(files: dict[str, str], use_ruff: bool = True) -> list[Finding]
                 continue
             finding = Finding(
                 id=f"rules:{hit.rule}@{path}:{hit.line}", fileId=path, line=hit.line, rule=hit.rule,
-                message=_clean(hit.message), severity=hit.severity, source="rules",  # type: ignore[arg-type]
+                message=_clean(hit.message), source="rules",  # type: ignore[arg-type]
+                severity="low" if is_test_path(path) else hit.severity,  # type: ignore[arg-type]
             )
             found.setdefault(finding.id, finding)
     return sorted(found.values(), key=lambda f: (f.fileId, f.line, f.rule, f.source))

@@ -125,5 +125,6 @@ describe("red marking and third-party code", () => {
   it("keeps only the findings that should be red", () => {
     const list = [finding("src/a.py", 1, "high", "S608"), finding("src/a.py", 2, "high", "F821"), finding("static/js/x.js", 3, "high", "FC002")];
     expect(markedFindings(list, new Map()).map((f) => f.rule)).toEqual(["S608"]);
+    expect(markedFindings([finding("src/a.py", 1, "low", "S106")], new Map())).toEqual([]);
   });
 });

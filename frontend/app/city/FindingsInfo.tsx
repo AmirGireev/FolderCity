@@ -30,7 +30,9 @@ export function FindingsInfo({ fileId }: { fileId: string }) {
                   {finding.rule} · line {finding.line}
                 </button>
                 <span className="finding-message">{finding.message}</span>
-                {!isImportantRule(finding.rule) && !thirdParty && <small className="note"> Code cleanup, not marked red.</small>}
+                {!thirdParty && (!isImportantRule(finding.rule) || finding.severity === "low") && (
+                  <small className="note"> {isImportantRule(finding.rule) ? "Low priority" : "Code cleanup"}, not marked red.</small>
+                )}
               </li>
             ))}
           </ul>

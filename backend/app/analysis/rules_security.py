@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
 from typing import Optional
 
 from tree_sitter import Node
 
 from .parsing import JAVASCRIPT_FAMILY, language_of, parse, text_of
+from .rules_model import RuleHit
+from .taint import taint_hits
 
 SECRET_NAME = re.compile(
     r"(pass(word|wd)?|pwd|secret|api[_-]?key|apikey|token|private[_-]?key|access[_-]?key|credential|auth[_-]?key)",
@@ -26,20 +27,13 @@ TOKEN_PATTERNS = [
     re.compile(r"sk_live_[0-9A-Za-z]{16,}"),
     re.compile(r"-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----"),
 ]
+URL_WITH_PASSWORD = re.compile(r"[A-Za-z][\w+.-]*://[^\s:/@'\"]+:[^\s@/'\"]+@[^\s'\"]+")
 SQL_TEXT = re.compile(
     r"\b(select\b.*\bfrom|insert\s+into|update\b.*\bset|delete\s+from|drop\s+(table|database)|alter\s+table)\b",
     re.IGNORECASE | re.DOTALL,
 )
 SQL_CALLS = frozenset({"execute", "executemany", "executescript", "query", "raw", "exec", "queryRaw", "executeRaw", "$queryRawUnsafe", "$executeRawUnsafe"})
 MIN_SECRET_LENGTH = 6
-
-
-@dataclass(frozen=True)
-class RuleHit:
-    rule: str
-    line: int
-    message: str
-    severity: str
 
 
 def is_test_path(path: str) -> bool:
@@ -77,6 +71,10 @@ def _target_name(node: Optional[Node], source: bytes, language: str) -> Optional
     if node.type == "member_expression":
         prop = node.child_by_field_name("property")
         return text_of(prop, source) if prop is not None else None
+    if node.type in ("subscript", "subscript_expression"):
+        key = node.child_by_field_name("subscript") or node.child_by_field_name("index")
+        parts = _string_parts(key, source, language) if key is not None else None
+        return parts[0] if parts is not None and not parts[1] else None
     parts = _string_parts(node, source, language)
     return parts[0] if parts is not None and not parts[1] else None
 
@@ -117,6 +115,9 @@ def _token_hit(node: Node, source: bytes, language: str) -> Optional[RuleHit]:
         return None
     if any(pattern.search(parts[0]) for pattern in TOKEN_PATTERNS):
         return RuleHit("FC001", _line(node), "A text that looks like an API key or private key is written directly in the code.", "high")
+    link = URL_WITH_PASSWORD.search(parts[0])
+    if link is not None and not PLACEHOLDER.search(link.group(0)):
+        return RuleHit("FC001", _line(node), "A web or database address with a user name and password is written directly in the code.", "high")
     return None
 
 
@@ -219,7 +220,60 @@ def _autoescape_hits(node: Node, source: bytes, language: str) -> list[RuleHit]:
     return []
 
 
+def _python_setting_hits(node: Node, source: bytes) -> list[RuleHit]:
+    hits: list[RuleHit] = []
+    if node.type == "string" and any(c.type == "interpolation" for c in node.children) and "{{%" in text_of(node, source):
+        hits.append(RuleHit("FC008", _line(node), "A template is built from text with values inserted. This can allow template injection.", "high"))
+    if node.type == "assignment" and node.parent is not None and node.parent.type == "expression_statement":
+        grandparent = node.parent.parent
+        left, right = node.child_by_field_name("left"), node.child_by_field_name("right")
+        if left is not None and right is not None and text_of(right, source) == "True":
+            target = text_of(left, source).replace("'", '"').replace(" ", "")
+            at_top = grandparent is not None and grandparent.type == "module"
+            if (target == "DEBUG" and at_top) or target.endswith('["DEBUG"]') or target.endswith(".debug"):
+                hits.append(RuleHit("FC011", _line(node), "Debug mode is turned on. It shows internal details to attackers. Turn it off in production.", "medium"))
+    return hits
+
+
+TEMPLATE_EXTENSIONS = (".html", ".htm", ".jinja", ".jinja2", ".j2")
+SAFE_FILTER = re.compile(r"\{\{\s*([^}|]*?)\s*\|\s*safe\s*\}\}")
+AUTOESCAPE_OFF = re.compile(r"\{%-?\s*autoescape\s+(off|false)\s*-?%\}", re.IGNORECASE)
+TRUSTED_TEMPLATE_VALUES = re.compile(r"^(csrf_token|form(\.\w+)?|block\.super|\w+\.as_p|\w+\.media)$")
+
+
+def template_hits(content: str) -> list[RuleHit]:
+    hits: list[RuleHit] = []
+    for number, text in enumerate(content.split("\n"), start=1):
+        if "&lt;" in text:
+            continue
+        for match in SAFE_FILTER.finditer(text):
+            if not TRUSTED_TEMPLATE_VALUES.match(match.group(1).strip()):
+                hits.append(RuleHit("FC012", number, "The value is shown with the 'safe' filter, so it is not escaped. This allows cross-site scripting (XSS).", "medium"))
+        if AUTOESCAPE_OFF.search(text):
+            hits.append(RuleHit("FC012", number, "Escaping is turned off in this template block. This allows cross-site scripting (XSS).", "medium"))
+    return hits
+
+
+YAML_SECRET = re.compile(r"^\s*-?\s*([\w.-]*(pass(word|wd)?|pwd|secret|token|api[_-]?key|private[_-]?key)[\w.-]*)\s*:\s*[\"']?([^\s\"'#]{4,})[\"']?\s*(#.*)?$", re.IGNORECASE)
+
+
+def yaml_hits(content: str) -> list[RuleHit]:
+    hits: list[RuleHit] = []
+    for number, text in enumerate(content.split("\n"), start=1):
+        match = YAML_SECRET.match(text)
+        if match is None or NOT_A_SECRET.search(match.group(1)) or PLACEHOLDER.search(match.group(4)):
+            continue
+        if match.group(4).startswith(("$", "!", "&", "*", "{", "[", "|", ">")) or match.group(4).lower() in ("null", "none", "true", "false"):
+            continue
+        hits.append(RuleHit("FC001", number, f"A value for '{match.group(1)}' is written directly in this configuration file. Use an environment variable or a secret store.", "medium"))
+    return hits
+
+
 def scan_rules(path: str, content: str) -> list[RuleHit]:
+    if path.lower().endswith(TEMPLATE_EXTENSIONS):
+        return template_hits(content)
+    if path.lower().endswith((".yaml", ".yml")):
+        return yaml_hits(content)
     language = language_of(path)
     if language != "python" and language not in JAVASCRIPT_FAMILY:
         return []
@@ -233,6 +287,8 @@ def scan_rules(path: str, content: str) -> list[RuleHit]:
         token = _token_hit(node, source, language)
         if token is not None:
             hits.append(token)
+        if language == "python":
+            hits += _python_setting_hits(node, source)
         if node.type in ("call", "call_expression"):
             hits += _call_hits(node, source, language)
             hits += _autoescape_hits(node, source, language)
@@ -241,5 +297,7 @@ def scan_rules(path: str, content: str) -> list[RuleHit]:
             if constructor is not None and text_of(constructor, source) == "Function" and language != "python":
                 hits.append(RuleHit("FC002", _line(node), "Function() builds code from text. Avoid it.", "high"))
         stack.extend(node.children)
-    unique = {(hit.rule, hit.line, hit.message): hit for hit in hits}
+    if language == "python":
+        hits += taint_hits(content)
+    unique ={(hit.rule, hit.line, hit.message): hit for hit in hits}
     return sorted(unique.values(), key=lambda hit: (hit.line, hit.rule, hit.message))

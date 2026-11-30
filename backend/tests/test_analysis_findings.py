@@ -106,7 +106,7 @@ def test_unknown_languages_and_broken_code_give_nothing_or_no_crash():
 
 @pytest.mark.parametrize(
     ("rule", "severity"),
-    [("S608", "high"), ("S307", "high"), ("F821", "high"), ("invalid-syntax", "high"), ("F401", "low"), ("F841", "low"), ("B006", "medium"), ("S104", "medium"), ("XYZ", "medium")],
+    [("S608", "high"), ("S307", "high"), ("F821", "medium"), ("invalid-syntax", "high"), ("F401", "low"), ("F841", "low"), ("B006", "medium"), ("S104", "low"), ("S317", "high"), ("B904", "low"), ("XYZ", "medium")],
 )
 def test_severity_of_rules(rule, severity):
     assert severity_for(rule) == severity
@@ -210,3 +210,75 @@ def test_turned_off_template_escaping_is_found():
     code = "import aiohttp_jinja2\naiohttp_jinja2.setup(app, loader=x,\n    autoescape=False)\nsetup(autoescape=True)\n"
     assert hits("a.py", code) == [("FC004", 3, "high")]
     assert hits("a.py", "env = Environment(loader=x)\n") == []
+
+
+# ---- request data reaching dangerous calls (FC005-FC010) ------------------------------------------------------
+
+SSRF = 'import requests\nfrom flask import request\n\n\ndef lab():\n    url = request.form.get("url")\n    return requests.get(url).text\n'
+
+
+def test_request_data_in_a_fetched_address_is_ssrf():
+    assert hits("a.py", SSRF) == [("FC005", 7, "high")]
+
+
+def test_values_are_followed_through_strings_and_paths():
+    code = (
+        "import os\nfrom flask import request\n\n\ndef read():\n    name = request.args['file']\n"
+        "    path = os.path.join('/data', name.strip())\n    with open(path) as handle:\n        return handle.read()\n"
+    )
+    assert hits("a.py", code) == [("FC006", 8, "high")]
+
+
+def test_cleaned_values_are_not_reported():
+    code = (
+        "import requests, os\nfrom flask import request\n\n\ndef lab():\n    url = int(request.args['n'])\n    requests.get(url)\n"
+        "    name = os.path.basename(request.args['f'])\n    open(name)\n    other = 'x'\n    requests.get(other)\n"
+    )
+    assert hits("a.py", code) == []
+
+
+def test_untrusted_values_in_redirects_templates_commands_and_html():
+    code = (
+        "import os\nfrom flask import request, redirect, render_template_string\n\n\ndef a():\n    target = request.args.get('next')\n"
+        "    redirect(target)\n    render_template_string(request.form['t'])\n    os.system('ls ' + request.args['d'])\n"
+        "    return f'<h1>{request.args[\"q\"]}</h1>'\n"
+    )
+    assert hits("a.py", code) == [("FC007", 7, "medium"), ("FC008", 8, "high"), ("FC009", 9, "high"), ("FC010", 10, "medium")]
+
+
+def test_values_that_do_not_come_from_requests_are_fine():
+    assert hits("a.py", "import requests\n\n\ndef f(url):\n    return requests.get(url)\n") == []
+
+
+# ---- settings, templates and connection strings ---------------------------------------------------------------
+
+def test_turned_on_debug_mode_is_found():
+    assert hits("settings.py", "DEBUG = True\n") == [("FC011", 1, "medium")]
+    assert hits("a.py", 'app.config["DEBUG"] = True\napp.debug = True\n') == [("FC011", 1, "medium"), ("FC011", 2, "medium")]
+    assert hits("settings.py", "DEBUG = False\n") == []
+
+
+def test_templates_with_the_safe_filter_are_found():
+    html = "<p>{{ query|safe }}</p>\n<p>{{ csrf_token|safe }}</p>\n<p>{{ other | safe }}</p>\n{% autoescape off %}\n"
+    assert [(r, line) for r, line, _ in hits("t.html", html)] == [("FC012", 1), ("FC012", 3), ("FC012", 4)]
+
+
+def test_template_text_built_with_values_is_found():
+    assert hits("a.py", 'def f(title):\n    return f"""{{% block x %}}{ title }{{% endblock %}}"""\n') == [("FC008", 2, "high")]
+
+
+def test_secrets_in_config_keys_and_connection_strings_are_found():
+    code = 'app.config["API_KEY"] = "sk-1234567890abcdef"\nurl = "postgresql://admin:password123@localhost:5432/db"\nok = "https://example.com/path"\n'
+    assert hits("a.py", code) == [("FC001", 1, "high"), ("FC001", 2, "high")]
+
+
+def test_findings_in_test_files_are_low_and_weak_random_needs_a_security_name():
+    from app.analysis.findings import find_findings
+
+    found = find_findings({"tests/test_a.py": 'def make(create_user):\n    create_user("a", password="pw")\n', "a.py": 'import random\notp = random.randint(100, 999)\nx = random.random()\n'})
+    assert {(f.fileId, f.rule, f.severity) for f in found} == {("tests/test_a.py", "S106", "low"), ("a.py", "S311", "medium")}
+
+
+def test_passwords_in_yaml_files_are_found_but_not_references():
+    yaml = "db:\n  user: app\n  password: postgres\n  password_file: /run/secret\nsecret: ${SECRET}\ntoken: changeme\napi_key: !vault x\n"
+    assert hits("config/dev.yaml", yaml) == [("FC001", 3, "medium")]

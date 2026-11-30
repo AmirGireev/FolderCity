@@ -60,7 +60,9 @@ export function isThirdParty(fileId: string, content?: string | null): boolean {
 }
 
 export function markedFindings(findings: Finding[], contents: ReadonlyMap<string, string | null>): Finding[] {
-  return findings.filter((finding) => isImportantRule(finding.rule) && !isThirdParty(finding.fileId, contents.get(finding.fileId)));
+  return findings.filter(
+    (finding) => isImportantRule(finding.rule) && finding.severity !== "low" && !isThirdParty(finding.fileId, contents.get(finding.fileId)),
+  );
 }
 
 export function countBySeverity(findings: Finding[]): Record<Severity, number> {
