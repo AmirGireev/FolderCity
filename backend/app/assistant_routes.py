@@ -8,6 +8,7 @@ from .analysis import analyze
 from .http_limits import enforce
 from .scan.model import ScanResult
 from .scan.rules import MAX_FILES
+from .scan_body import read_scan
 
 MAX_INDEX_BYTES = 40_000_000
 
@@ -29,7 +30,7 @@ def assistant_status(service: AssistantService = Depends(get_service)) -> dict[s
 
 @router.post("/index")
 def index_repo(
-    scan: ScanResult, request: Request, service: AssistantService = Depends(get_service)
+    request: Request, scan: ScanResult = Depends(read_scan), service: AssistantService = Depends(get_service)
 ) -> dict[str, object]:
     _limit(service.index_limiter, request)
     if len(scan.files) > MAX_FILES or sum(len(f.content or "") for f in scan.files) > MAX_INDEX_BYTES:

@@ -1,4 +1,5 @@
 // Asks the backend to turn a scan result into a city layout.
+import { encodeScan } from "../scan/encode";
 import type { CityModel } from "../types/cityModel";
 import type { ScanResult } from "../types/scan";
 
@@ -8,7 +9,7 @@ export async function fetchCity(scan: ScanResult): Promise<CityModel> {
   const response = await fetch(`${API_URL}/city`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(scan),
+    body: encodeScan(scan),
   });
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { detail?: unknown } | null;

@@ -1,4 +1,5 @@
 // Talks to the backend: indexes a repo once and asks questions about it.
+import { encodeScan } from "../scan/encode";
 import type { ScanResult } from "../types/scan";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -50,7 +51,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const indexRepo = (scan: ScanResult) =>
-  request<IndexResponse>("/index", { method: "POST", body: JSON.stringify(scan) });
+  request<IndexResponse>("/index", { method: "POST", body: encodeScan(scan) });
 
 export const askQuestion = (repoHash: string, question: string) =>
   request<AskResponse>("/ask", { method: "POST", body: JSON.stringify({ repoHash, question }) });

@@ -62,3 +62,21 @@ def test_the_rate_limiter_forgets_idle_clients_when_it_grows():
     now[0] = 100.0
     limiter.check("newcomer")
     assert len(limiter._hits) == 1
+
+
+def test_a_base64_wrapped_scan_is_accepted_like_a_plain_one():
+    import base64
+    import json
+
+    client = TestClient(app)
+    plain = client.post("/city", json=EXPECTED)
+    wrapped = client.post("/city", json={"encoded": base64.b64encode(json.dumps(EXPECTED).encode()).decode()})
+    assert plain.status_code == wrapped.status_code == 200
+    assert wrapped.json() == plain.json()
+
+
+def test_a_broken_wrapped_scan_gives_422():
+    client = TestClient(app)
+    assert client.post("/city", json={"encoded": "!!!not base64!!!"}).status_code == 422
+    assert client.post("/city", content=b"not json", headers={"Content-Type": "application/json"}).status_code == 422
+    assert client.post("/index", json={"rootName": "x"}).status_code == 422

@@ -1,5 +1,5 @@
 # The FastAPI app with /health, the GitHub import, the city (layout plus code analysis) and the AI assistant.
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -10,6 +10,7 @@ from .layout import LayoutError
 from .pipeline import build_full_city
 from .scan.github import GithubImportError, import_github
 from .scan.model import ScanResult
+from .scan_body import read_scan
 
 app = FastAPI(title="FolderCity API", version="0.1.0")
 
@@ -42,7 +43,7 @@ def import_from_github(request: GithubImportRequest, http_request: Request) -> S
 
 
 @app.post("/city", response_model=None)
-def create_city(scan: ScanResult, http_request: Request) -> JSONResponse:
+def create_city(http_request: Request, scan: ScanResult = Depends(read_scan)) -> JSONResponse:
     enforce(city_limiter(), http_request)
     try:
         return JSONResponse(build_full_city(scan).to_json_dict())
