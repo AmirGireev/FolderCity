@@ -1,4 +1,4 @@
-// The demo cards on the start page: one click opens a prepared city without scanning anything.
+// The demo buttons on the start page: one click opens a prepared city without scanning anything.
 "use client";
 
 import { useRouter } from "next/navigation";
@@ -35,20 +35,12 @@ export function DemoPanel() {
 
   return (
     <section className="demos" aria-label="Demos">
-      <h2>Try a demo</h2>
-      <p className="hint">No upload needed. Pick a project and look around.</p>
-      <div className="demo-cards">
-        {demos.map((demo) => (
-          <button key={demo.id} type="button" className="demo-card" disabled={loading !== null} onClick={() => void open(demo)}>
-            <strong>{demo.title}</strong>
-            <span>{demo.description}</span>
-            <small>
-              {demo.languages} · {demo.license} license
-            </small>
-            {loading === demo.id && <em>Opening…</em>}
-          </button>
-        ))}
-      </div>
+      <span>Try a demo:</span>
+      {demos.map((demo) => (
+        <button key={demo.id} type="button" className="btn primary" disabled={loading !== null} onClick={() => void open(demo)}>
+          {loading === demo.id ? "Opening…" : demo.title}
+        </button>
+      ))}
       {error && (
         <p className="error" role="alert">
           {error}

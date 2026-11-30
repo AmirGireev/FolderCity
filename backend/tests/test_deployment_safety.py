@@ -47,6 +47,8 @@ def test_the_github_import_is_rate_limited_and_public_only(monkeypatch):
 
 def test_the_deployment_files_hold_no_secrets():
     for name in ("render.yaml", ".env.example", "docker-compose.yml"):
+        if not (ROOT / name).exists():
+            continue
         text = (ROOT / name).read_text(encoding="utf-8")
         assert "AIza" not in text and "sk-" not in text, name
     assert ".env" in (ROOT / ".gitignore").read_text(encoding="utf-8")

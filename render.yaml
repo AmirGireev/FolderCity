@@ -4,6 +4,7 @@ services:
     name: foldercity-api
     runtime: docker
     plan: free
+    region: frankfurt
     dockerContext: ./backend
     dockerfilePath: ./backend/Dockerfile
     healthCheckPath: /health
@@ -26,7 +27,7 @@ services:
       - key: EMBEDDING_DIM
         value: "384"
       - key: FASTEMBED_CACHE_PATH
-        value: /tmp/models
+        value: /models
       - key: RATE_LIMIT_PER_MINUTE
         value: "10"
       - key: RATE_LIMIT_PER_DAY

@@ -52,7 +52,12 @@ def severity_for(rule: str) -> str:
     return "medium"
 
 
-def adjust_finding(finding: Finding, line_text: str) -> Optional[Finding]:
+COMMAND_LINE_TOOL = re.compile(r"^\s*(import click|from click|import argparse|from argparse|import typer|from typer)\b|\bsys\.argv\b", re.MULTILINE)
+
+
+def adjust_finding(finding: Finding, line_text: str, file_text: str = "") -> Optional[Finding]:
+    if finding.rule in ("S602", "S604", "S605") and "possible injection" in finding.message and COMMAND_LINE_TOOL.search(file_text):
+        return finding.model_copy(update={"severity": "medium"})
     if finding.rule == "S311":
         if not SECURITY_VALUE.search(line_text):
             return None
@@ -153,7 +158,7 @@ def find_findings(files: dict[str, str], use_ruff: bool = True) -> list[Finding]
     for finding in ruff:
         lines = python_files[finding.fileId].split("\n")
         text = lines[finding.line - 1] if 1 <= finding.line <= len(lines) else ""
-        kept = adjust_finding(finding, text)
+        kept = adjust_finding(finding, text, python_files[finding.fileId])
         if kept is not None:
             adjusted.append(kept)
     ruff = adjusted

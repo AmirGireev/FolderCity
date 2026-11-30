@@ -282,3 +282,11 @@ def test_findings_in_test_files_are_low_and_weak_random_needs_a_security_name():
 def test_passwords_in_yaml_files_are_found_but_not_references():
     yaml = "db:\n  user: app\n  password: postgres\n  password_file: /run/secret\nsecret: ${SECRET}\ntoken: changeme\napi_key: !vault x\n"
     assert hits("config/dev.yaml", yaml) == [("FC001", 3, "medium")]
+
+
+@needs_ruff
+def test_a_shell_command_built_from_a_command_line_argument_is_medium_not_high():
+    cli = "import os\nimport click\n\n\n@click.argument('lang')\ndef init(lang):\n    os.system('pybabel init -l ' + lang)\n"
+    web = "import os\n\n\ndef init(lang):\n    os.system('pybabel init -l ' + lang)\n"
+    assert [f.severity for f in find_findings({"cli.py": cli}) if f.rule == "S605"] == ["medium"]
+    assert [f.severity for f in find_findings({"web.py": web}) if f.rule == "S605"] == ["high"]
