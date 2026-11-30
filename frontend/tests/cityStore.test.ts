@@ -107,3 +107,20 @@ describe("fullscreen and code toggle", () => {
     expect(useCityStore.getState().fullscreen).toBe(false);
   });
 });
+
+describe("closing the code", () => {
+  it("shows the scan summary again after Close, but not in fullscreen", () => {
+    useCityStore.getState().setCity(city);
+    useCityStore.getState().select("src/main.py");
+    expect(useCityStore.getState().codeOpened).toBe(true);
+    useCityStore.getState().closeCode();
+    expect(useCityStore.getState().selectedId).toBeNull();
+    expect(useCityStore.getState().codeOpened).toBe(false);
+
+    useCityStore.getState().setFullscreen(true);
+    useCityStore.getState().select("src/main.py");
+    useCityStore.getState().closeCode();
+    expect(useCityStore.getState().codeOpened).toBe(true);
+    useCityStore.getState().setFullscreen(false);
+  });
+});

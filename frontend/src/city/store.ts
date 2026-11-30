@@ -45,6 +45,7 @@ interface CityState {
   cameraRequest: CameraRequest | null;
   setCity: (city: CityModel | null, contents?: ReadonlyMap<string, string | null>, scan?: ScanResult) => void;
   select: (id: string | null) => void;
+  closeCode: () => void;
   selectArch: (id: string | null) => void;
   selectAndFly: (id: string) => void;
   hover: (id: string | null) => void;
@@ -138,6 +139,11 @@ export const useCityStore = create<CityState>((set, get) => ({
     get().highlightLines(item.fileId, item.line, item.line);
     get().select(item.fileId);
     set({ selectedArchId: item.id });
+  },
+
+  closeCode: () => {
+    get().select(null);
+    if (!get().fullscreen) set({ codeOpened: false });
   },
 
   selectAndFly: (id) => {

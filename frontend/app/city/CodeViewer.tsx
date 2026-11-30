@@ -59,7 +59,7 @@ export function CodeViewer({ height, style }: { height?: number; style?: CSSProp
   const symbols = useCityStore((state) => state.city?.symbols);
   const contents = useCityStore((state) => state.contents);
   const highlightLines = useCityStore((state) => state.highlightLines);
-  const select = useCityStore((state) => state.select);
+  const closeCode = useCityStore((state) => state.closeCode);
   const showCode = useCityStore((state) => state.showCodeOnClick);
 
   const fileSymbols = useMemo(
@@ -92,7 +92,7 @@ export function CodeViewer({ height, style }: { height?: number; style?: CSSProp
             ))}
           </select>
         )}
-        <button type="button" className="btn small" onClick={() => select(null)}>
+        <button type="button" className="btn small" onClick={closeCode}>
           Close
         </button>
       </header>

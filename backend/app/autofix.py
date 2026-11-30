@@ -10,10 +10,11 @@ from typing import Optional
 from tree_sitter import Node
 
 from .ai.assistant import AssistantError
-from .ai.fix_patch import CONTEXT_LINES, NoSafePatch, Patch, request_patch
+from .ai.fix_patch import NoSafePatch, Patch, request_patch
 from .ai.llm import LLM
 from .analysis.findings import find_findings
 from .analysis.parsing import JAVASCRIPT_FAMILY, language_of, parse
+from .fix_context import build_context
 from .models import Finding
 
 MAX_CONTENT_CHARS = 1_000_000
@@ -115,10 +116,15 @@ def make_diff(path: str, before: str, after: str) -> str:
     return "\n".join(diff)
 
 
-def apply_patch(content: str, patch: Patch) -> str:
+def apply_patch(content: str, patch: Patch, import_line: int = 0) -> str:
     lines = content.split("\n")
     replacement = patch.replacement.split("\n") if patch.replacement != "" else []
-    return "\n".join(lines[: patch.start_line - 1] + replacement + lines[patch.end_line :])
+    result = lines[: patch.start_line - 1] + replacement + lines[patch.end_line :]
+    if patch.add_import and import_line > 0 and not patch.start_line <= import_line <= patch.end_line:
+        removed = patch.end_line - patch.start_line + 1
+        index = import_line if import_line < patch.start_line else import_line - removed + len(replacement)
+        result.insert(index, patch.add_import)
+    return "\n".join(result)
 
 
 def propose_fix(llm: Optional[LLM], path: str, content: str, rule: str, line: int) -> FixResult:
@@ -138,18 +144,21 @@ def propose_fix(llm: Optional[LLM], path: str, content: str, rule: str, line: in
         raise FixInputError("That finding does not exist in this file (any more).")
 
     lines = content.split("\n")
-    window_start = max(1, line - CONTEXT_LINES)
-    window_end = min(len(lines), line + CONTEXT_LINES)
+    context = build_context(path, content, line)
+    window_start, window_end = context.window_start, context.window_end
     window = lines[window_start - 1 : window_end]
     try:
-        patch = request_patch(llm, path, target.rule, target.message, line, window_start, window)
+        patch = request_patch(
+            llm, path, target.rule, target.message, line, window_start, window,
+            context.imports, context.related, context.import_line > 0,
+        )  # fmt: skip
     except NoSafePatch as err:
         return FixResult(False, err.message)
 
     old_text = "\n".join(lines[patch.start_line - 1 : patch.end_line])
     if discards_the_code(old_text, patch.replacement):
         return FixResult(False, "The suggestion only removes or replaces the code instead of fixing the cause.")
-    patched = apply_patch(content, patch)
+    patched = apply_patch(content, patch, context.import_line)
     problem = verify_patch(path, content, patched, target)
     if problem is not None:
         return FixResult(False, problem)

@@ -9,7 +9,6 @@ import { MetricsInfo } from "./MetricsInfo";
 
 export function Inspector() {
   const node = useCityStore((state) => (state.selectedId ? state.nodesById.get(state.selectedId) : undefined));
-  const flyTo = useCityStore((state) => state.flyTo);
   const relations = useCityStore((state) => state.relations);
   const extended = useCityStore((state) => state.extendedDetails);
   const selectAndFly = useCityStore((state) => state.selectAndFly);
@@ -58,9 +57,6 @@ export function Inspector() {
       {!isFolder && extended && <MetricsInfo node={node} />}
       {!isFolder && <FindingsInfo fileId={node.id} />}
       {!isFolder && <ArchitectureInfo fileId={node.id} extended={extended} />}
-      <button type="button" className="btn small" onClick={() => flyTo(node.id)}>
-        Fly to
-      </button>
     </section>
   );
 }

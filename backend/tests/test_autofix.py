@@ -173,8 +173,8 @@ def test_the_model_only_sees_the_snippet_and_the_message():
         (patch_reply(5, 5, "    password = ("), "syntax errors"),
         (patch_reply(5, 5, '    password = "hunter2hunter2"'), "does not change"),
         (patch_reply(5, 5, "    password = undefined_name"), "new finding"),
-        (patch_reply(1, 99, "x"), "usable patch"),
-        ("sorry, I cannot", "usable patch"),
+        (patch_reply(1, 99, "x"), "outside the allowed range"),
+        ("sorry, I cannot", "text instead of a patch"),
     ],
 )
 def test_patches_that_fail_a_check_are_not_shown(reply, expected):
@@ -282,3 +282,67 @@ def test_endpoint_is_rate_limited():
         assert client.post("/fix", json=BODY).status_code == 429
     finally:
         app.dependency_overrides.clear()
+
+
+# ---- related context and clearer reasons ------------------------------------------------------------------------
+
+BIG = (
+    "import os\nimport json\n\nCONFIG = {}\n\n\ndef helper(x):\n    return x\n\n\n"
+    "def load(code):\n    callback = code\n    return eval(callback)\n\n\ndef other():\n    return load('1')\n"
+)
+
+
+def test_the_context_is_the_function_plus_imports_definitions_and_callers():
+    from app.fix_context import build_context
+
+    context = build_context("a.py", BIG, 13)
+    assert (context.window_start, context.window_end) == (11, 13)
+    assert [text for _, text in context.imports] == ["import os", "import json"]
+    assert context.import_line == 2
+    related = dict(context.related)
+    assert related[17] == "return load('1')"
+    assert 7 not in related
+
+
+def test_big_functions_are_cut_around_the_finding():
+    from app.fix_context import MAX_WINDOW_LINES, build_context
+
+    body = "\n".join(f"    x{i} = {i}" for i in range(300))
+    code = "import os\n\n\ndef big(a):\n" + body + "\n    return eval(a)\n"
+    line = code.split("\n").index("    return eval(a)") + 1
+    context = build_context("a.py", code, line)
+    assert context.window_end - context.window_start + 1 <= MAX_WINDOW_LINES + 1
+    assert context.window_start <= line <= context.window_end
+
+
+def test_the_prompt_lists_imports_and_related_lines_as_read_only():
+    llm = FakeLLM(patch_reply(13, 13, "    return eval(callback)"))
+    propose_fix(llm, "a.py", BIG, "S307", 13)
+    user = llm.calls[0][1]
+    assert "<imports>" in user and "1: import os" in user and "<related>" in user and "Imports may be added: yes" in user
+    assert "helper" not in user
+
+
+def test_an_import_can_be_added_after_the_last_import():
+    reply = json.dumps({"startLine": 13, "endLine": 13, "replacement": "    return ast.literal_eval(callback)", "explanation": "Safe parser.", "addImport": "import ast"})
+    result = propose_fix(FakeLLM(reply), "a.py", BIG, "S307", 13)
+    assert result.ok
+    assert "+import ast" in result.diff and "+    return ast.literal_eval(callback)" in result.diff
+
+
+def test_imports_are_ignored_when_the_file_has_no_simple_import_line():
+    code = "def load(code):\n    return eval(code)\n"
+    reply = json.dumps({"startLine": 2, "endLine": 2, "replacement": "    return ast.literal_eval(code)", "explanation": "x", "addImport": "import ast"})
+    result = propose_fix(FakeLLM(reply), "a.py", code, "S307", 2)
+    assert "+import ast" not in result.diff
+
+
+def test_the_model_can_say_that_there_is_no_safe_fix():
+    result = propose_fix(FakeLLM(json.dumps({"cannotFix": "The string callback is the feature itself."})), "a.js", JS, "FC002", 2)
+    assert not result.ok and result.reason == "The model sees no safe fix: The string callback is the feature itself."
+
+
+def test_failed_answers_get_a_clear_reason():
+    for reply, expected in (('{"startLine": 1, "endLine"', "cut off"), ("{nope}", "not valid JSON"), (json.dumps({"startLine": 1}), "wrong format")):
+        result = propose_fix(FakeLLM(reply), "a.js", JS, "FC002", 2)
+        assert not result.ok and expected in result.reason

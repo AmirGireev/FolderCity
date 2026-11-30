@@ -1,7 +1,6 @@
 // The area for scanning folders and GitHub repos.
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type DragEvent } from "react";
 import { directoryFromDrop, pickDirectory, supportsDirectoryPicker } from "../src/scan/adapters";
@@ -11,29 +10,23 @@ import { scanTree, type FsDirectory } from "../src/scan/scanTree";
 import type { ScanResult } from "../src/types/scan";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-const PREVIEW_CHARS = 20_000;
 
 export function ImportPanel() {
   const router = useRouter();
-  const hasCity = useCityStore((state) => state.city !== null);
   const [canPick, setCanPick] = useState(false);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [source, setSource] = useState<string | null>(null);
-  const [scan, setScan] = useState<ScanResult | null>(null);
   const [githubUrl, setGithubUrl] = useState("");
 
   useEffect(() => setCanPick(supportsDirectoryPicker()), []);
 
-  async function run(label: string, job: () => Promise<ScanResult | null>) {
+  async function run(job: () => Promise<ScanResult | null>) {
     setBusy(true);
     setError(null);
     try {
       const result = await job();
       if (result) {
-        setScan(result);
-        setSource(label);
         useCityStore.getState().setCity(await fetchCity(result), new Map(result.files.map((f) => [f.path, f.content])), result);
         router.push(`/city${window.location.search}`);
       }
@@ -50,7 +43,7 @@ export function ImportPanel() {
   };
 
   function onPick() {
-    void run("Folder picker", async () => {
+    void run(async () => {
       const dir = await pickDirectory();
       return dir ? scanTree(dir) : null;
     });
@@ -61,11 +54,11 @@ export function ImportPanel() {
     setDragging(false);
 
     const dir = directoryFromDrop(event.dataTransfer.items);
-    void run("Drag-and-drop", () => scanDirectory(dir, "Please drop exactly one folder (no single files)."));
+    void run(() => scanDirectory(dir, "Please drop exactly one folder (no single files)."));
   }
 
   function onGithub() {
-    void run("GitHub", async () => {
+    void run(async () => {
       const response = await fetch(`${API_URL}/import/github`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -79,19 +72,6 @@ export function ImportPanel() {
       return (await response.json()) as ScanResult;
     });
   }
-
-  function download() {
-    if (!scan) return;
-    const blob = new Blob([JSON.stringify(scan, null, 2) + "\n"], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${scan.rootName}.scan.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-  }
-
-  const json = scan ? JSON.stringify(scan, null, 2) : "";
 
   return (
     <section className="import" aria-busy={busy}>
@@ -164,31 +144,6 @@ export function ImportPanel() {
           </p>
         )}
       </div>
-
-      {scan && (
-        <div className="card result" data-testid="result">
-          <h3>
-            “{scan.rootName}” scanned <small>({source})</small>
-          </h3>
-          {scan.truncated && (
-            <p className="warning">Not everything was scanned: the limit is 600 files (and 50 folder levels).</p>
-          )}
-          <div className="result-actions">
-            {hasCity && (
-              <Link className="btn primary" href={`/city${typeof window === "undefined" ? "" : window.location.search}`}>
-                Open the city again
-              </Link>
-            )}
-            <button type="button" className="btn" onClick={download}>
-              Download JSON
-            </button>
-          </div>
-          <details>
-            <summary>View JSON</summary>
-            <pre>{json.length > PREVIEW_CHARS ? json.slice(0, PREVIEW_CHARS) + "\n… (shortened)" : json}</pre>
-          </details>
-        </div>
-      )}
     </section>
   );
 }

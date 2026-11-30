@@ -1137,3 +1137,24 @@ input[type="checkbox"] {
   text-transform: uppercase;
   cursor: pointer;
 }
+
+.scan-summary details {
+  margin-top: 0.6rem;
+}
+
+.scan-summary summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.scan-summary pre {
+  max-height: 16rem;
+  overflow: auto;
+  margin: 0.5rem 0 0;
+  padding: 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 0.75rem;
+}
