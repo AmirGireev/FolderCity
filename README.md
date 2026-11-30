@@ -4,16 +4,6 @@ FolderCity shows a code base as a 3D city: folders are platforms, files are buil
 
 **Live demo:** _add your link here_
 
-## Run it
-
-Copy `.env.example` to `.env` (add your `LLM_API_KEY` for the AI chat), then:
-
-```bash
-docker compose up --build
-```
-
-Open http://localhost:3000.
-
 ## Tests
 
 ```bash
