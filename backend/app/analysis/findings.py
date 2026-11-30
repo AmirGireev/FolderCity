@@ -23,7 +23,7 @@ HIGH_RULES = frozenset({
 })  # fmt: skip
 LOW_RULES = frozenset({"F401", "F841", "F811", "S113", "S324", "B007", "B905", "S110", "S112"})
 
-COVERED_BY_RUFF = {"FC001": {"S105", "S106", "S107"}, "FC002": {"S102", "S307"}, "FC003": {"S608"}}
+COVERED_BY_RUFF = {"FC001": {"S105", "S106", "S107"}, "FC002": {"S102", "S307"}, "FC003": {"S608"}, "FC004": {"S701"}}
 
 
 def severity_for(rule: str) -> str:

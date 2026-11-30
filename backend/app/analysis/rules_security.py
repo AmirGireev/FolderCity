@@ -1,4 +1,4 @@
-# Own simple rules with tree-sitter: hard-coded secrets, eval/exec and SQL built from strings (Python, JavaScript, TypeScript).
+# Own simple rules with tree-sitter: hard-coded secrets, eval/exec, SQL built from strings and disabled template escaping.
 from __future__ import annotations
 
 import re
@@ -204,6 +204,21 @@ def _call_hits(node: Node, source: bytes, language: str) -> list[RuleHit]:
     return hits
 
 
+def _autoescape_hits(node: Node, source: bytes, language: str) -> list[RuleHit]:
+    if language != "python":
+        return []
+    arguments = node.child_by_field_name("arguments")
+    if arguments is None:
+        return []
+    for child in arguments.children:
+        if child.type != "keyword_argument":
+            continue
+        name, value = child.child_by_field_name("name"), child.child_by_field_name("value")
+        if name is not None and value is not None and text_of(name, source) == "autoescape" and text_of(value, source) == "False":
+            return [RuleHit("FC004", _line(child), "Template auto-escaping is turned off. This allows cross-site scripting (XSS).", "high")]
+    return []
+
+
 def scan_rules(path: str, content: str) -> list[RuleHit]:
     language = language_of(path)
     if language != "python" and language not in JAVASCRIPT_FAMILY:
@@ -220,6 +235,7 @@ def scan_rules(path: str, content: str) -> list[RuleHit]:
             hits.append(token)
         if node.type in ("call", "call_expression"):
             hits += _call_hits(node, source, language)
+            hits += _autoescape_hits(node, source, language)
         elif node.type == "new_expression":
             constructor = node.child_by_field_name("constructor")
             if constructor is not None and text_of(constructor, source) == "Function" and language != "python":

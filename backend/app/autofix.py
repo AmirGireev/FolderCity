@@ -49,6 +49,7 @@ IDENTIFIER = re.compile(r"[A-Za-z_]\w*")
 
 FIXABLE_STYLE_RULES = {"F401", "F811", "F821", "F841", "B006", "B007", "B904"}
 REMOVAL_RULES = {"F401", "F811", "F841"}
+UNDEFINED_NAME = re.compile(r"`(\w+)`")
 
 
 def is_security_rule(rule: str) -> bool:
@@ -177,6 +178,9 @@ def propose_fix(llm: Optional[LLM], path: str, content: str, rule: str, line: in
         return FixResult(False, err.message)
 
     old_text = "\n".join(lines[patch.start_line - 1 : patch.end_line])
+    name = UNDEFINED_NAME.search(target.message)
+    if rule == "F821" and name and name.group(1) in old_text and name.group(1) not in patch.replacement:
+        return FixResult(False, "The suggestion removes the name instead of defining it.")
     if rule not in REMOVAL_RULES and discards_the_code(old_text, patch.replacement):
         return FixResult(False, "The suggestion only removes or replaces the code instead of fixing the cause.")
     patched = apply_patch(content, patch, context.import_line)

@@ -7,6 +7,9 @@ import {
   SEVERITY_COLOR,
   canSuggestFix,
   countBySeverity,
+  isImportantRule,
+  isThirdParty,
+  markedFindings,
   findingsByFile,
   severityByFile,
   severityUnder,
@@ -183,5 +186,33 @@ describe("fix store", () => {
     await useFixStore.getState().request(target);
     useCityStore.getState().setCity({ ...city });
     expect(useFixStore.getState().entries).toEqual({});
+  });
+});
+
+describe("red marking and third-party code", () => {
+  const long = "x".repeat(1500);
+
+  it("marks only security and syntax findings red", () => {
+    expect(["S608", "FC001", "FC004", "E902", "invalid-syntax"].every(isImportantRule)).toBe(true);
+    expect(["F821", "F401", "B006", "F841"].some(isImportantRule)).toBe(false);
+  });
+
+  it("recognises minified files, vendor folders and static scripts", () => {
+    expect(isThirdParty("a/jquery.min.js")).toBe(true);
+    expect(isThirdParty("sqli/static/js/materialize.js")).toBe(true);
+    expect(isThirdParty("vendor/lib.ts")).toBe(true);
+    expect(isThirdParty("src/app.js", long)).toBe(true);
+    expect(isThirdParty("src/app.js", "const a = 1;\n")).toBe(false);
+    expect(isThirdParty("static/tool.py", long)).toBe(false);
+  });
+
+  it("keeps only the findings that should be red", () => {
+    const list = [finding("src/a.py", 1, "high", "S608"), finding("src/a.py", 2, "high", "F821"), finding("static/js/x.js", 3, "high", "FC002")];
+    expect(markedFindings(list, new Map()).map((f) => f.rule)).toEqual(["S608"]);
+  });
+
+  it("offers no fix for third-party code", () => {
+    expect(canSuggestFix({ fileId: "static/js/x.js", rule: "FC002" })).toBe(false);
+    expect(canSuggestFix({ fileId: "src/x.js", rule: "FC002" })).toBe(true);
   });
 });

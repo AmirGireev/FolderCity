@@ -6,7 +6,7 @@ import { Grid, Stats } from "@react-three/drei";
 import { useCallback, useMemo } from "react";
 import { clusterNode, hiddenIds } from "../../src/city/collapse";
 import { colorForExtension, platformColor } from "../../src/city/colors";
-import { severityByFile, severityUnder, SEVERITY_COLOR } from "../../src/city/findings";
+import { markedFindings, severityByFile, severityUnder, SEVERITY_COLOR } from "../../src/city/findings";
 import { EMPTY_FOLDER_PLATE_HEIGHT } from "../../src/city/geometry";
 import { useCityStore } from "../../src/city/store";
 import type { CityNode, Severity } from "../../src/types/cityModel";
@@ -59,7 +59,11 @@ export default function CityScene({ showStats }: { showStats: boolean }) {
 
   const findings = city?.findings;
   const errors = layers.errors;
-  const fileSeverity = useMemo(() => (errors ? severityByFile(findings ?? []) : new Map<string, Severity>()), [errors, findings]);
+  const contents = useCityStore((state) => state.contents);
+  const fileSeverity = useMemo(
+    () => (errors ? severityByFile(markedFindings(findings ?? [], contents)) : new Map<string, Severity>()),
+    [errors, findings, contents],
+  );
 
   const fileColor = useCallback(
     (node: CityNode) => {

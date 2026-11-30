@@ -367,3 +367,28 @@ def test_imports_that_were_already_unused_are_left_alone():
     reply = json.dumps({"startLine": 6, "endLine": 6, "replacement": "    return json.loads(data)", "explanation": "x", "addImport": "import json"})
     result = propose_fix(FakeLLM(reply), "cache.py", code, "S301", 6)
     assert "-import os" not in result.diff
+
+
+VIEWS = (
+    "import logging\n\nfrom aiohttp.web import Request\n\n\nasync def index(request: Request):\n"
+    "    app: Application = request.app\n    return app\n"
+)
+
+
+@needs_ruff
+def test_an_undefined_name_is_fixed_with_an_import_only_answer():
+    reply = json.dumps({"addImport": "from aiohttp.web import Application", "explanation": "Imports the missing class."})
+    result = propose_fix(FakeLLM(reply), "views.py", VIEWS, "F821", 7)
+    assert result.ok
+    assert "+from aiohttp.web import Application" in result.diff
+    assert "-    app: Application = request.app" not in result.diff
+
+
+@needs_ruff
+def test_removing_the_undefined_name_is_not_accepted_as_a_fix():
+    reply = json.dumps({
+        "startLine": 7, "endLine": 7, "replacement": "    app = request.app", "explanation": "x",
+        "addImport": "from aiohttp.web import Application",
+    })  # fmt: skip
+    result = propose_fix(FakeLLM(reply), "views.py", VIEWS, "F821", 7)
+    assert not result.ok and "instead of defining it" in result.reason

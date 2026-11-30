@@ -2,7 +2,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { canSuggestFix, findingsByFile } from "../../src/city/findings";
+import { canSuggestFix, findingsByFile, isImportantRule, isThirdParty } from "../../src/city/findings";
 import { useCityStore } from "../../src/city/store";
 import { parseDiff } from "../../src/fix/diff";
 import { useFixStore, type FixEntry } from "../../src/fix/fixStore";
@@ -57,6 +57,8 @@ function FixView({ findingId, entry }: { findingId: string; entry: FixEntry }) {
 export function FindingsInfo({ fileId }: { fileId: string }) {
   const city = useCityStore((state) => state.city);
   const highlightLines = useCityStore((state) => state.highlightLines);
+  const content = useCityStore((state) => state.contents.get(fileId));
+  const thirdParty = isThirdParty(fileId, content);
   const entries = useFixStore((state) => state.entries);
   const requestFix = useFixStore((state) => state.request);
 
@@ -70,6 +72,9 @@ export function FindingsInfo({ fileId }: { fileId: string }) {
       ) : (
         <>
           <p className="note">Hints from a linter and simple rules, not proven bugs.</p>
+          {thirdParty && (
+            <p className="note">This looks like third-party or minified code, so it is not marked red and has no fix button.</p>
+          )}
           <ul>
             {findings.map((finding) => (
               <li key={finding.id}>
@@ -78,7 +83,8 @@ export function FindingsInfo({ fileId }: { fileId: string }) {
                   {finding.rule} · line {finding.line}
                 </button>
                 <span className="finding-message">{finding.message}</span>
-                {canSuggestFix(finding) && !entries[finding.id] && (
+                {!isImportantRule(finding.rule) && !thirdParty && <small className="note"> Code cleanup, not marked red.</small>}
+                {canSuggestFix(finding, content) && !entries[finding.id] && (
                   <button type="button" className="btn small" onClick={() => void requestFix(finding)}>
                     Suggest fix
                   </button>

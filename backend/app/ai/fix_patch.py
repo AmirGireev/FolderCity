@@ -28,7 +28,9 @@ SYSTEM_PROMPT = (
     "Change as little as possible and do not add code that is not needed.\n"
     "- Reply with one JSON object and nothing else: "
     '{"startLine": integer, "endLine": integer, "replacement": string, "explanation": string}\n'
-    '- Only if the fix needs a new import and the prompt says imports may be added, add "addImport": one import statement on one line.\n'
+    '- Only if the fix needs a new import and the prompt says imports may be added, add "addImport": one import statement on one line. '
+    "Never put an import into startLine/endLine/replacement: those only describe lines of the snippet. "
+    'If the import alone fixes the finding, reply with only {"addImport": "...", "explanation": "..."} and leave the snippet unchanged.\n'
     '- If there is no safe fix that keeps the behavior, reply {"cannotFix": "one short reason"} instead.\n'
     "- startLine and endLine are the line numbers shown in the snippet (inclusive) of the lines to replace. "
     "replacement is the complete new code for those lines (it may be empty to remove them).\n"
@@ -130,6 +132,16 @@ def parse_patch(reply: str, window_start: int, window_end: int, allow_import: bo
     return Patch(first, last, text.rstrip("\n"), " ".join(why.split())[:MAX_EXPLANATION_CHARS], add_import[:MAX_IMPORT_CHARS])
 
 
+def _import_only_reply(reply: str, line: int, window_start: int, lines: list[str]) -> str:
+    data = _load(reply)
+    if data is None or not isinstance(data.get("addImport"), str) or "startLine" in data or "replacement" in data:
+        return reply
+    if not window_start <= line < window_start + len(lines):
+        return reply
+    data = {**data, "startLine": line, "endLine": line, "replacement": lines[line - window_start]}
+    return json.dumps(data)
+
+
 def request_patch(
     llm: LLM,
     path: str,
@@ -148,6 +160,7 @@ def request_patch(
     except LlmError as err:
         raise ModelFailure(str(err)) from err
     window_end = window_start + len(lines) - 1
+    reply = _import_only_reply(reply, line, window_start, lines) if can_add_import else reply
     patch = parse_patch(reply, window_start, window_end, can_add_import)
     if patch is None:
         raise NoSafePatch(diagnose(reply, window_start, window_end))

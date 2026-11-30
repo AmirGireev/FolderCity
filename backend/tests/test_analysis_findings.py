@@ -202,3 +202,11 @@ def test_findings_are_sorted_and_unique():
     found = find_findings({"b.ts": "eval(x);\neval(y);\n", "a.ts": "eval(z);\n"}, use_ruff=False)
     assert [(f.fileId, f.line) for f in found] == [("a.ts", 1), ("b.ts", 1), ("b.ts", 2)]
     assert len({f.id for f in found}) == len(found)
+
+
+# ---- FC004: template escaping turned off ------------------------------------------------------------------------
+
+def test_turned_off_template_escaping_is_found():
+    code = "import aiohttp_jinja2\naiohttp_jinja2.setup(app, loader=x,\n    autoescape=False)\nsetup(autoescape=True)\n"
+    assert hits("a.py", code) == [("FC004", 3, "high")]
+    assert hits("a.py", "env = Environment(loader=x)\n") == []

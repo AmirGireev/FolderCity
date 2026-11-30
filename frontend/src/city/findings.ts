@@ -45,10 +45,32 @@ export function severityUnder(
   return worst;
 }
 
-export function canSuggestFix(finding: Pick<Finding, "fileId" | "rule">): boolean {
+const SCRIPT_EXTENSIONS = [".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx"];
+const THIRD_PARTY_FOLDERS = ["vendor", "vendors", "third_party", "third-party", "thirdparty", "static", "external", "bower_components", "dist"];
+const MINIFIED_LINE_LENGTH = 1000;
+
+export function isImportantRule(rule: string): boolean {
+  return rule.startsWith("S") || rule.startsWith("FC") || rule.startsWith("E9") || rule === "invalid-syntax";
+}
+
+export function isThirdParty(fileId: string, content?: string | null): boolean {
+  const name = fileId.toLowerCase();
+  const isScript = SCRIPT_EXTENSIONS.some((extension) => name.endsWith(extension));
+  if (!isScript) return false;
+  if (/\.min\.[a-z]+$/.test(name)) return true;
+  const folders = name.split("/").slice(0, -1);
+  if (folders.some((folder) => THIRD_PARTY_FOLDERS.includes(folder))) return true;
+  return typeof content === "string" && content.split("\n").some((line) => line.length > MINIFIED_LINE_LENGTH);
+}
+
+export function markedFindings(findings: Finding[], contents: ReadonlyMap<string, string | null>): Finding[] {
+  return findings.filter((finding) => isImportantRule(finding.rule) && !isThirdParty(finding.fileId, contents.get(finding.fileId)));
+}
+
+export function canSuggestFix(finding: Pick<Finding, "fileId" | "rule">, content?: string | null): boolean {
   const name = finding.fileId.toLowerCase();
-  const isFixable = finding.rule.startsWith("S") || finding.rule.startsWith("FC") || FIXABLE_STYLE_RULES.includes(finding.rule);
-  return isFixable &&FIXABLE_EXTENSIONS.some((extension) => name.endsWith(extension));
+  const isFixable = isImportantRule(finding.rule) || FIXABLE_STYLE_RULES.includes(finding.rule);
+  return isFixable && !isThirdParty(finding.fileId, content) && FIXABLE_EXTENSIONS.some((extension) => name.endsWith(extension));
 }
 
 export function countBySeverity(findings: Finding[]): Record<Severity, number> {
