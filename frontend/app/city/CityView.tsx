@@ -3,8 +3,9 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { clampHeight, clampWidth, codeBesidePane, effectiveWidth } from "../../src/city/paneLayout";
+import { autoSplitWidth, clampHeight, clampWidth, codeBesidePane, effectiveWidth } from "../../src/city/paneLayout";
 import { useCityStore } from "../../src/city/store";
+import { isFileNode } from "../../src/city/tree";
 import { CodeViewer } from "./CodeViewer";
 import { ScanSummary } from "./ScanSummary";
 import { FullscreenBar } from "./FullscreenBar";
@@ -17,6 +18,10 @@ type DragMode = "x" | "y" | "xy";
 export function CityView() {
   const city = useCityStore((state) => state.city);
   const hasCity = city !== null;
+  const codeOpen = useCityStore((state) => {
+    const node = state.selectedId ? state.nodesById.get(state.selectedId) : undefined;
+    return state.showCodeOnClick && node !== undefined && isFileNode(node);
+  });
   const workspace = useRef<HTMLDivElement>(null);
   const pane = useRef<HTMLDivElement>(null);
   const [showStats, setShowStats] = useState(false);
@@ -27,8 +32,8 @@ export function CityView() {
 
   useEffect(() => {
     setShowStats(new URLSearchParams(window.location.search).has("stats"));
-    setHeight(clampHeight(window.innerHeight * 0.6));
-    setBelowHeight(Math.max(280, Math.round(window.innerHeight * 0.4)));
+    setHeight(clampHeight(window.innerHeight * 0.55));
+    setBelowHeight(Math.max(240, Math.round(window.innerHeight * 0.35)));
   }, []);
 
   useEffect(() => {
@@ -67,8 +72,9 @@ export function CityView() {
 
   if (!hasCity) return null;
 
-  const beside = codeBesidePane(width, containerWidth);
-  const paneWidth = width === null ? "100%" : `${effectiveWidth(width, containerWidth)}px`;
+  const shownWidth = width ?? (codeOpen ? autoSplitWidth(containerWidth) : null);
+  const beside = codeBesidePane(shownWidth, containerWidth);
+  const paneWidth = shownWidth === null ? "100%" : `${effectiveWidth(shownWidth, containerWidth)}px`;
   const panelStyle = beside ? { flex: "1 1 0", minWidth: 0 } : { flex: "1 1 100%" };
 
   return (

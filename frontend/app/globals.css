@@ -7,7 +7,7 @@
   --border: #242c37;
   --border-strong: #34404f;
   --text: #e6edf3;
-  --muted: #8b98a5;
+  --muted: #9ba8b5;
   --accent: #4c9aff;
   --accent-strong: #2f7de0;
   --accent-soft: rgba(76, 154, 255, 0.16);
@@ -414,7 +414,7 @@ input[type="checkbox"] {
   border: 1px solid rgba(255, 255, 255, 0.15);
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   white-space: nowrap;
 }
 
@@ -491,7 +491,7 @@ input[type="checkbox"] {
   align-items: center;
   gap: 0.35rem;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   cursor: pointer;
 }
 
@@ -505,7 +505,7 @@ input[type="checkbox"] {
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-align: left;
@@ -561,7 +561,7 @@ input[type="checkbox"] {
 .arch-info h4 {
   margin: 0.7rem 0 0.2rem;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -606,7 +606,7 @@ input[type="checkbox"] {
 .arch-info .note {
   margin: 0.25rem 0;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 
 .arch-info .path {
@@ -632,6 +632,18 @@ input[type="checkbox"] {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.layer-group-title {
+  margin: 0.6rem 0 0.2rem;
+  padding: 0 0.4rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.layer-groups section:first-child .layer-group-title {
+  margin-top: 0;
 }
 
 .layer-list li label {
@@ -715,7 +727,7 @@ input[type="checkbox"] {
 .chat .note {
   margin: 0.25rem 0;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 
 .chat-messages {
@@ -855,7 +867,7 @@ input[type="checkbox"] {
   border-radius: 999px;
   background: var(--panel-2);
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: 0.8rem;
 }
 
 .scan-summary {
@@ -964,7 +976,7 @@ input[type="checkbox"] {
 .findings-info h4 {
   margin: 0.4rem 0 0.25rem;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -973,7 +985,7 @@ input[type="checkbox"] {
 .findings-info .note {
   margin: 0.25rem 0;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 
 .findings-info ul {
@@ -995,7 +1007,7 @@ input[type="checkbox"] {
   margin-right: 0.4rem;
   padding: 0 0.4rem;
   border-radius: 999px;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -1038,7 +1050,7 @@ input[type="checkbox"] {
 
 .findings-info summary {
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
@@ -1062,7 +1074,7 @@ input[type="checkbox"] {
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--bg);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
 }
 
 /* ---------- demos and server wake-up ---------- */
@@ -1077,12 +1089,17 @@ input[type="checkbox"] {
   color: var(--muted);
 }
 
+.waking-slot {
+  min-height: 1.5rem;
+  margin-bottom: 1rem;
+}
+
 .waking {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
-  margin: 0 auto 1rem;
+  margin: 0;
   color: var(--muted);
   font-size: 0.9rem;
 }

@@ -26,6 +26,14 @@ def test_a_foreign_website_gets_no_cors_permission():
     assert "access-control-allow-origin" not in foreign.headers
 
 
+def test_local_dev_servers_on_any_port_are_allowed():
+    client = TestClient(app)
+    headers = {"Origin": "http://localhost:3001", "Access-Control-Request-Method": "POST"}
+    assert client.options("/city", headers=headers).headers.get("access-control-allow-origin") == "http://localhost:3001"
+    tricky = {"Origin": "http://localhost.evil.example", "Access-Control-Request-Method": "POST"}
+    assert "access-control-allow-origin" not in client.options("/city", headers=tricky).headers
+
+
 def test_the_city_endpoint_is_rate_limited(monkeypatch):
     limiter = RateLimiter([(2, 60)])
     monkeypatch.setattr("app.main.city_limiter", lambda: limiter)

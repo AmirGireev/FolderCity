@@ -9,6 +9,7 @@ from fastapi import HTTPException, Request
 from .ai.limits import RateLimiter, int_env
 
 DEFAULT_ORIGIN = "http://localhost:3000"
+LOCAL_ORIGIN_REGEX = r"^http://(localhost|127\.0\.0\.1)(:\d+)?$"
 
 
 def allowed_origins() -> list[str]:

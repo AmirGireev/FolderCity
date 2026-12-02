@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from .assistant_routes import router as assistant_router
-from .http_limits import allowed_origins, city_limiter, enforce, import_limiter
+from .http_limits import LOCAL_ORIGIN_REGEX, allowed_origins, city_limiter, enforce, import_limiter
 from .layout import LayoutError
 from .pipeline import build_full_city
 from .scan.github import GithubImportError, import_github
@@ -17,6 +17,7 @@ app = FastAPI(title="FolderCity API", version="0.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins(),
+    allow_origin_regex=LOCAL_ORIGIN_REGEX,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )

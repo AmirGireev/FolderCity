@@ -44,10 +44,13 @@ export function BackendWake() {
     };
   }, []);
 
-  if (!waking) return null;
   return (
-    <p className="waking" role="status">
-      <span className="spinner" aria-hidden="true" /> Waking the server… this can take up to a minute after a quiet period.
-    </p>
+    <div className="waking-slot" role="status">
+      {waking && (
+        <p className="waking">
+          <span className="spinner" aria-hidden="true" /> Waking the server… this can take up to a minute after a quiet period.
+        </p>
+      )}
+    </div>
   );
 }
