@@ -32,7 +32,7 @@ const always = () => true;
 
 export const LAYER_GROUP_TITLES: Record<LayerGroup, string> = {
   display: "Display",
-  analysis: "Analysis (off by default)",
+  analysis: "Analysis",
 };
 
 export const LAYER_DEFINITIONS: readonly LayerDefinition[] = [
