@@ -86,26 +86,30 @@ def is_architecture_question(question: str) -> bool:
     return ARCHITECTURE_WORDS.search(question) is not None
 
 
-def parse_json_object(text: str) -> Optional[dict[str, Any]]:
-    start, end = text.find("{"), text.rfind("}")
+def _json_between(text: str, opening: str, closing: str) -> Any:
+    start, end = text.find(opening), text.rfind(closing)
     if start < 0 or end <= start:
         return None
     try:
-        value = json.loads(text[start : end + 1])
+        return json.loads(text[start : end + 1])
     except json.JSONDecodeError:
         return None
+
+
+def parse_json_object(text: str) -> Optional[dict[str, Any]]:
+    value = _json_between(text, "{", "}")
     return value if isinstance(value, dict) else None
 
 
 def parse_keywords(text: str) -> list[str]:
-    start, end = text.find("["), text.rfind("]")
-    if start < 0 or end <= start:
+    value = _json_between(text, "[", "]")
+    if not isinstance(value, list):
         return []
-    try:
-        value = json.loads(text[start : end + 1])
-    except json.JSONDecodeError:
-        return []
-    return [str(item)[:40] for item in value if isinstance(item, (str, int))][:8] if isinstance(value, list) else []
+    return [str(item)[:40] for item in value if isinstance(item, (str, int))][:8]
+
+
+def _is_line_number(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
 
 
 def verify_references(raw: Any, info: RepoInfo, chunks: list[Chunk]) -> list[Reference]:
@@ -116,9 +120,7 @@ def verify_references(raw: Any, info: RepoInfo, chunks: list[Chunk]) -> list[Ref
         if not isinstance(item, dict):
             continue
         file, start, end = item.get("file"), item.get("startLine"), item.get("endLine")
-        if not isinstance(file, str) or isinstance(start, bool) or isinstance(end, bool):
-            continue
-        if not isinstance(start, int) or not isinstance(end, int):
+        if not isinstance(file, str) or not _is_line_number(start) or not _is_line_number(end):
             continue
         line_count = info.files.get(file)
         if line_count is None or not (1 <= start <= end <= line_count):

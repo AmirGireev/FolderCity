@@ -26,16 +26,23 @@ class Spec:
     owner_name: NameFn = lambda node, source: None
 
 
-def _field_text(node: Node, source: bytes, field_name: str = "name") -> Optional[str]:
+def field_text(node: Node, source: bytes, field_name: str = "name") -> Optional[str]:
     child = node.child_by_field_name(field_name)
     return text_of(child, source) if child is not None else None
 
 
-def _plain_function(node: Node, source: bytes, owner: Optional[str]) -> Optional[tuple[str, str]]:
-    name = _field_text(node, source)
-    if not name:
-        return None
+def make_symbol(file_id: str, kind: str, name: str, node: Node) -> Symbol:
+    start, end = lines_of(node)
+    return Symbol(id=f"{file_id}#{name}@{start}", fileId=file_id, kind=kind, name=name, startLine=start, endLine=end)  # type: ignore[arg-type]
+
+
+def _owned(name: str, owner: Optional[str]) -> tuple[str, str]:
     return ("method", f"{owner}.{name}") if owner else ("function", name)
+
+
+def _plain_function(node: Node, source: bytes, owner: Optional[str]) -> Optional[tuple[str, str]]:
+    name = field_text(node, source)
+    return _owned(name, owner) if name else None
 
 
 DECLARATOR_NAMES = {
@@ -61,17 +68,13 @@ def _c_function(node: Node, source: bytes, owner: Optional[str]) -> Optional[tup
         return None
     if "::" in name:
         return "method", name.replace("::", ".")
-    return ("method", f"{owner}.{name}") if owner else ("function", name)
+    return _owned(name, owner)
 
 
 def _body_class_name(node: Node, source: bytes) -> Optional[str]:
     if node.child_by_field_name("body") is None:
         return None
-    return _field_text(node, source)
-
-
-def _name(node: Node, source: bytes) -> Optional[str]:
-    return _field_text(node, source)
+    return field_text(node, source)
 
 
 SPECS: dict[str, Spec] = {
@@ -84,7 +87,7 @@ SPECS: dict[str, Spec] = {
         transparent=frozenset({
             "compilation_unit", "namespace_declaration", "file_scoped_namespace_declaration", "declaration_list",
         }),  # fmt: skip
-        class_name=_name,
+        class_name=field_text,
         function_info=_plain_function,
     ),
     "java": Spec(
@@ -96,7 +99,7 @@ SPECS: dict[str, Spec] = {
         transparent=frozenset({
             "program", "class_body", "interface_body", "enum_body", "enum_body_declarations", "annotation_type_body",
         }),  # fmt: skip
-        class_name=_name,
+        class_name=field_text,
         function_info=_plain_function,
     ),
     "c": Spec(
@@ -123,11 +126,6 @@ SPECS: dict[str, Spec] = {
 }
 
 
-def _symbol(file_id: str, kind: str, name: str, node: Node) -> Symbol:
-    start, end = lines_of(node)
-    return Symbol(id=f"{file_id}#{name}@{start}", fileId=file_id, kind=kind, name=name, startLine=start, endLine=end)  # type: ignore[arg-type]
-
-
 def generic_symbols(language: str, root: Node, source: bytes, file_id: str) -> list[Symbol]:
     spec = SPECS[language]
     found: list[Symbol] = []
@@ -141,7 +139,7 @@ def generic_symbols(language: str, root: Node, source: bytes, file_id: str) -> l
             if not name:
                 return
             qualified = f"{owner}.{name}" if owner else name
-            found.append(_symbol(file_id, "class", qualified, node))
+            found.append(make_symbol(file_id, "class", qualified, node))
             for child in node.children:
                 visit(child, qualified, depth + 1)
         elif kind in spec.owners:
@@ -151,7 +149,7 @@ def generic_symbols(language: str, root: Node, source: bytes, file_id: str) -> l
         elif kind in spec.functions:
             info = spec.function_info(node, source, owner)
             if info:
-                found.append(_symbol(file_id, info[0], info[1], node))
+                found.append(make_symbol(file_id, info[0], info[1], node))
         elif kind in spec.transparent:
             for child in node.children:
                 visit(child, owner, depth + 1)

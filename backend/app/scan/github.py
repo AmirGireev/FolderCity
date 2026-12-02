@@ -21,7 +21,6 @@ _GITHUB_URL = re.compile(
 
 
 class GithubImportError(Exception):
-
     def __init__(self, status_code: int, message: str):
         super().__init__(message)
         self.status_code = status_code
@@ -88,7 +87,6 @@ def _safe_git_env() -> dict[str, str]:
 
 
 def _remove_tree(path: str) -> None:
-
     def retry(func, failed_path, _exc):
         os.chmod(failed_path, stat.S_IWRITE)
         func(failed_path)
@@ -96,7 +94,16 @@ def _remove_tree(path: str) -> None:
     if sys.version_info >= (3, 12):
         shutil.rmtree(path, onexc=retry)
     else:
-        shutil.rmtree(path, onerror=lambda f, p, e: retry(f, p, e))
+        shutil.rmtree(path, onerror=retry)
+
+
+def _too_large() -> GithubImportError:
+    return GithubImportError(413, "The repository is too large (size limit).")
+
+
+def _stop(proc: subprocess.Popen) -> None:
+    proc.kill()
+    proc.wait()
 
 
 def shallow_clone(clone_url: str, target: Path, limits: CloneLimits = DEFAULT_CLONE_LIMITS) -> None:
@@ -128,13 +135,11 @@ def shallow_clone(clone_url: str, target: Path, limits: CloneLimits = DEFAULT_CL
     deadline = time.monotonic() + limits.timeout_seconds
     while proc.poll() is None:
         if time.monotonic() > deadline:
-            proc.kill()
-            proc.wait()
+            _stop(proc)
             raise GithubImportError(504, "Cloning took too long (time limit).")
         if target.exists() and _dir_size(target) > limits.max_bytes:
-            proc.kill()
-            proc.wait()
-            raise GithubImportError(413, "The repository is too large (size limit).")
+            _stop(proc)
+            raise _too_large()
         time.sleep(0.1)
 
     if proc.returncode != 0:
@@ -142,7 +147,7 @@ def shallow_clone(clone_url: str, target: Path, limits: CloneLimits = DEFAULT_CL
             502, "The repository could not be cloned (not found or not public?)."
         )
     if _dir_size(target) > limits.max_bytes:
-        raise GithubImportError(413, "The repository is too large (size limit).")
+        raise _too_large()
 
 
 def import_repository(

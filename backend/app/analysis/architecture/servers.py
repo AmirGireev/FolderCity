@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 
 from ...scan.rules import ENV_NAME, ENV_TEMPLATES
-from .rules import Finding, Rule, basename
+from .rules import Finding, Rule, basename, line_of
 
 DOCKER_FROM = re.compile(r"^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)", re.IGNORECASE | re.MULTILINE)
 DOCKER_EXPOSE = re.compile(r"^\s*EXPOSE\s+(.+)$", re.IGNORECASE | re.MULTILINE)
@@ -29,21 +29,18 @@ def _is_render(path: str) -> bool:
     return basename(path).lower() in ("render.yaml", "render.yml")
 
 
-def _line_number(content: str, index: int) -> int:
-    return content.count("\n", 0, index) + 1
-
-
 def dockerfile(path: str, content: str) -> list[Finding]:
     images = list(DOCKER_FROM.finditer(content))
     if not images:
         return []
     ports: list[str] = []
     for match in DOCKER_EXPOSE.finditer(content):
-        ports += [p.split("/")[0] for p in match.group(1).split() if p.split("/")[0].isdigit()]
+        numbers = [p.split("/")[0] for p in match.group(1).split()]
+        ports += [number for number in numbers if number.isdigit()]
     label = f"Dockerfile: {images[-1].group(1)}"
     if ports:
         label += f" (port {', '.join(dict.fromkeys(ports))})"
-    return [Finding("server", label, _line_number(content, images[0].start()))]
+    return [Finding("server", label, line_of(content, images[0].start()))]
 
 
 def _indent(text: str) -> int:

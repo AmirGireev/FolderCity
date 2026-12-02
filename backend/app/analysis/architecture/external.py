@@ -28,10 +28,11 @@ def python_http(path: str, content: str) -> list[Finding]:
 def _js_label(library: str, quote: str | None, text: str | None) -> str | None:
     if quote is None:
         return f"{library}: dynamic URL"
-    absolute = ABSOLUTE_URL.match((text or "").strip())
+    url = (text or "").strip()
+    absolute = ABSOLUTE_URL.match(url)
     if absolute:
         return f"{library}: {absolute.group(1)}"
-    if (text or "").lstrip().startswith("/") or (text or "").lstrip().startswith("."):
+    if url.startswith(("/", ".")):
         return None
     return f"{library}: dynamic URL"
 

@@ -1,6 +1,7 @@
 # Cost protection: a rate limit per client and a cache for answers.
 from __future__ import annotations
 
+import os
 import time
 from collections import OrderedDict, deque
 from typing import Callable, Generic, Optional, TypeVar
@@ -9,17 +10,28 @@ T = TypeVar("T")
 MAX_TRACKED_CLIENTS = 5000
 
 
+def int_env(name: str, default: int) -> int:
+    try:
+        return int(os.environ.get(name, default))
+    except ValueError:
+        return default
+
+
 class RateLimiter:
     def __init__(self, rules: list[tuple[int, float]], clock: Callable[[], float] = time.monotonic) -> None:
         self.rules = rules
         self._clock = clock
         self._hits: dict[str, deque[float]] = {}
 
+    @property
+    def _longest_window(self) -> float:
+        return max(window for _, window in self.rules)
+
     def check(self, key: str) -> Optional[int]:
         if len(self._hits) > MAX_TRACKED_CLIENTS:
             self.forget_idle()
         now = self._clock()
-        longest = max(window for _, window in self.rules)
+        longest = self._longest_window
         hits = self._hits.setdefault(key, deque())
         while hits and now - hits[0] > longest:
             hits.popleft()
@@ -32,7 +44,7 @@ class RateLimiter:
 
     def forget_idle(self) -> None:
         now = self._clock()
-        longest = max(window for _, window in self.rules)
+        longest = self._longest_window
         for key in [k for k, hits in self._hits.items() if not hits or now - hits[-1] > longest]:
             del self._hits[key]
 

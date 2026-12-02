@@ -279,7 +279,7 @@ def test_detection_on_this_projects_own_backend():
 
     nodes = detect_architecture(scan_directory(Path(__file__).resolve().parents[1]).files)
     found = {(n.kind, n.label, n.fileId) for n in nodes}
-    assert ("api", "GET /health", "app/main.py") in found
+    assert ("api", "ANY /health", "app/main.py") in found
     assert ("api", "POST /city", "app/main.py") in found
     assert ("api", "POST /import/github", "app/main.py") in found
     assert ("server", "Dockerfile: python:3.12-slim (port 8000)", "Dockerfile") in found

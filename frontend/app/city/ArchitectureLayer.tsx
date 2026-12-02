@@ -25,12 +25,14 @@ export function ArchitectureLayer({ hidden }: { hidden: ReadonlySet<string> }) {
   const visible = useMemo(() => placement.shapes.filter((shape) => layers[ARCH_LAYER[shape.kind]]), [placement, layers]);
   const byGeometry = (geometry: ArchShape["shape"]) => visible.filter((shape) => shape.shape === geometry);
 
+  const selectedItem = selectedArchId ? archById.get(selectedArchId) : undefined;
+  const selectedAnchor = selectedArchId ? placement.anchors.get(selectedArchId) : undefined;
+
   const segments = useMemo(() => {
-    const selected = selectedArchId ? archById.get(selectedArchId) : undefined;
-    if (!city || !layers.dataPaths || !selected || selected.kind !== "api") return [];
-    const gate = placement.anchors.get(selected.id);
+    if (!city || !layers.dataPaths || selectedItem?.kind !== "api") return [];
+    const gate = placement.anchors.get(selectedItem.id);
     const unique = new Map<string, [Vec3, Vec3]>();
-    for (const path of findDataPaths(city, selected.id)) {
+    for (const path of findDataPaths(city, selectedItem.id)) {
       const points: Vec3[] = [];
       if (gate) points.push(gate);
       for (const fileId of path.files) {
@@ -46,10 +48,7 @@ export function ArchitectureLayer({ hidden }: { hidden: ReadonlySet<string> }) {
       }
     }
     return [...unique.values()];
-  }, [city, layers.dataPaths, selectedArchId, archById, placement, nodesById, hidden]);
-
-  const selectedAnchor = selectedArchId ? placement.anchors.get(selectedArchId) : undefined;
-  const selectedItem = selectedArchId ? archById.get(selectedArchId) : undefined;
+  }, [city, layers.dataPaths, selectedItem, placement, nodesById, hidden]);
 
   return (
     <>

@@ -5,7 +5,7 @@ import type { ScanResult } from "../types/scan";
 import { buildCollapseIndex, type CollapseIndex } from "./collapse";
 import { defaultLayers, type LayerKey, type Layers } from "./layers";
 import { buildRelations, EMPTY_RELATIONS, type Relations } from "./relations";
-import { ancestorIds } from "./tree";
+import { ancestorIds, isFileNode } from "./tree";
 
 export type { Layers } from "./layers";
 
@@ -105,16 +105,17 @@ export const useCityStore = create<CityState>((set, get) => ({
 
   select: (id) =>
     set((state) => {
-      if (id === null || !state.nodesById.has(id)) return { selectedId: null, selectedArchId: null, highlight: null };
-      const kind = state.nodesById.get(id)?.type;
-      const keep = new Set([id, ...ancestorIds(id, state.nodesById)]);
+      const node = id === null ? undefined : state.nodesById.get(id);
+      if (id === null || !node) return { selectedId: null, selectedArchId: null, highlight: null };
+      const ancestors = ancestorIds(id, state.nodesById);
+      const keep = new Set([id, ...ancestors]);
       const expanded = new Set(state.expandedIds);
       const auto = new Set<string>();
       for (const opened of state.autoExpandedIds) {
         if (keep.has(opened)) auto.add(opened);
         else expanded.delete(opened);
       }
-      for (const ancestor of ancestorIds(id, state.nodesById)) {
+      for (const ancestor of ancestors) {
         if (!expanded.has(ancestor)) {
           expanded.add(ancestor);
           auto.add(ancestor);
@@ -122,7 +123,7 @@ export const useCityStore = create<CityState>((set, get) => ({
       }
       return {
         selectedId: id,
-        codeOpened: state.codeOpened || (state.showCodeOnClick && (kind === "file" || kind === "empty_file")),
+        codeOpened: state.codeOpened || (state.showCodeOnClick && isFileNode(node)),
         selectedArchId: id === state.selectedId ? state.selectedArchId : null,
         highlight: state.highlight?.fileId === id ? state.highlight : null,
         expandedIds: expanded,
@@ -164,7 +165,7 @@ export const useCityStore = create<CityState>((set, get) => ({
 
   highlightLines: (fileId, startLine, endLine) => {
     const node = get().nodesById.get(fileId);
-    if (!node || (node.type !== "file" && node.type !== "empty_file")) return;
+    if (!node || !isFileNode(node)) return;
     get().select(fileId);
     const low = Math.max(1, Math.min(startLine, endLine));
     const high = Math.max(low, startLine, endLine);

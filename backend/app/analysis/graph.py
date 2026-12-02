@@ -12,15 +12,15 @@ from .resolve import Resolver
 
 def build_import_graph(files: list[ScanFile]) -> nx.DiGraph:
     graph: nx.DiGraph = nx.DiGraph()
+    ordered = sorted(files, key=lambda f: f.path)
     namespaces: dict[str, list[str]] = {}
-    for file in sorted(files, key=lambda f: f.path):
+    for file in ordered:
         if file.content is not None and language_of(file.path) in ("csharp", "java"):
             for name in extract_namespaces(file.path, file.content):
                 namespaces.setdefault(name, []).append(file.path)
     resolver = Resolver((f.path for f in files), namespaces)
-    for file in files:
-        graph.add_node(file.path)
-    for file in sorted(files, key=lambda f: f.path):
+    graph.add_nodes_from(f.path for f in files)
+    for file in ordered:
         if file.content is None or language_of(file.path) is None:
             continue
         for ref in extract_import_refs(file.path, file.content):

@@ -19,7 +19,6 @@ export type SourceKind = (typeof SOURCE_KINDS)[number];
 
 export interface Position {
   x: number;
-
   y: number;
   z: number;
 }
@@ -41,13 +40,11 @@ export interface Metrics {
   cycleSize?: number;
   extension?: string;
   language?: string;
-
   [metric: string]: number | string | undefined;
 }
 
 export interface CityNode {
   id: string;
-
   path: string;
   name: string;
   type: NodeType;

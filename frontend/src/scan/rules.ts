@@ -31,7 +31,6 @@ export const DEFAULT_LIMITS: ScanLimits = {
   maxDepth: 50,
 };
 
-
 export const WHITESPACE = " \t\n\r\f\v";
 
 const skipDirectories = new Set(SKIP_DIRECTORIES);
@@ -40,7 +39,6 @@ const binaryExtensions = new Set(BINARY_EXTENSIONS);
 export function shouldSkipDirectory(name: string): boolean {
   return skipDirectories.has(name);
 }
-
 
 export function isEnvTemplate(name: string): boolean {
   return ENV_TEMPLATES.includes(name);

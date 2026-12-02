@@ -97,11 +97,7 @@ def _build(path: str, size: int, disk_path: Path, limits: ScanLimits) -> ScanFil
     if size > limits.max_file_bytes:
         return ScanFile(path=path, size=size, content=None, omitted="too_large", isEmpty=False)
 
-    def read() -> bytes:
-        with open(disk_path, "rb") as fh:
-            return fh.read()
-
-    text = decode_text(read())
+    text = decode_text(disk_path.read_bytes())
     if text is None:
         return ScanFile(path=path, size=size, content=None, omitted="binary", isEmpty=size == 0)
     if rules.is_env_template(name):

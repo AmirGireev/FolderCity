@@ -26,12 +26,10 @@ export interface FsDirectory {
 
 export type FsNode = FsFile | FsDirectory;
 
-
 export function decodeText(data: Uint8Array): string | null {
   const head = data.length > 8000 ? data.subarray(0, 8000) : data;
   if (head.includes(0)) return null;
   try {
-
     return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(data);
   } catch {
     return null;
@@ -54,12 +52,18 @@ async function buildFile(path: string, file: FsFile, limits: ScanLimits): Promis
   return { path, size, content, omitted: null, isEmpty: isBlankText(content) };
 }
 
-function byName(a: FsNode, b: FsNode): number {
-  return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+function compareText(a: string, b: string): number {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
 }
 
-function byPath(a: { path: string }, b: { path: string }): number {
-  return a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
+function byName(a: FsNode, b: FsNode): number {
+  return compareText(a.name, b.name);
+}
+
+function byPath(a: ScanFile, b: ScanFile): number {
+  return compareText(a.path, b.path);
 }
 
 export async function scanTree(
@@ -71,7 +75,6 @@ export async function scanTree(
   const emptyDirectories: string[] = [];
   let truncated = false;
   let stop = false;
-
 
   async function walk(dir: FsDirectory, rel: string, depth: number): Promise<boolean> {
     let hasFile = false;

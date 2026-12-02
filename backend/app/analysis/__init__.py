@@ -30,11 +30,9 @@ def analyze(scan: ScanResult, with_findings: bool = True) -> Analysis:
 
     graph = build_import_graph(scan.files)
     radius = blast_radius(graph)
-    metrics: dict[str, dict[str, int]] = {}
-    for file in scan.files:
-        if language_of(file.path) is None:
-            continue
-        metrics[file.path] = {"blastRadius": radius.get(file.path, 0)}
+    metrics: dict[str, dict[str, int]] = {
+        file.path: {"blastRadius": radius.get(file.path, 0)} for file in scan.files if language_of(file.path) is not None
+    }
     for number, cycle in enumerate(find_cycles(graph), start=1):
         for path in cycle:
             metrics.setdefault(path, {}).update({"cycle": number, "cycleSize": len(cycle)})

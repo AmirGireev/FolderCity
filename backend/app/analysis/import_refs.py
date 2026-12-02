@@ -40,6 +40,10 @@ def _string_content(node: Optional[Node], source: bytes) -> Optional[str]:
     return text[1:-1] if len(text) >= 2 and text[0] in "\"'`<" else None
 
 
+def _unaliased(node: Node) -> Optional[Node]:
+    return node.child_by_field_name("name") if node.type == "aliased_import" else node
+
+
 def _python_refs(root: Node, source: bytes) -> list[ImportRef]:
     refs: list[ImportRef] = []
 
@@ -47,7 +51,7 @@ def _python_refs(root: Node, source: bytes) -> list[ImportRef]:
         line = _line(node)
         if node.type == "import_statement":
             for child in node.children:
-                target = child.child_by_field_name("name") if child.type == "aliased_import" else child
+                target = _unaliased(child)
                 if target is not None and target.type == "dotted_name":
                     refs.append(ImportRef(module=text_of(target, source), line=line))
             return False
@@ -56,11 +60,8 @@ def _python_refs(root: Node, source: bytes) -> list[ImportRef]:
             if module_node is not None:
                 raw = text_of(module_node, source)
                 module = raw.lstrip(".")
-                names = []
-                for child in node.children_by_field_name("name"):
-                    target = child.child_by_field_name("name") if child.type == "aliased_import" else child
-                    if target is not None:
-                        names.append(text_of(target, source))
+                targets = [_unaliased(child) for child in node.children_by_field_name("name")]
+                names = [text_of(target, source) for target in targets if target is not None]
                 refs.append(ImportRef(module=module, line=line, level=len(raw) - len(module), names=tuple(names)))
             return False
         return True

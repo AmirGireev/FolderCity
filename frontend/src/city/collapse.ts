@@ -1,6 +1,6 @@
 // Decides which folders are shown as one single block, based on camera distance and folder shape.
 import type { CityModel, CityNode } from "../types/cityModel";
-import { type Vec3 } from "./geometry";
+import type { Vec3 } from "./geometry";
 import { ancestorIds, childrenByParent, isFolderNode } from "./tree";
 
 export const COLLAPSE_DISTANCE_FACTOR = 4;

@@ -27,6 +27,7 @@ export default function CityScene({ showStats }: { showStats: boolean }) {
   const layers = useCityStore((state) => state.layers);
   const collapsedIds = useCityStore((state) => state.collapsedIds);
   const collapseIndex = useCityStore((state) => state.collapseIndex);
+  const contents = useCityStore((state) => state.contents);
 
   const frame = useMemo(() => {
     const root = city?.nodes.find((n) => n.id === city.rootId);
@@ -59,7 +60,6 @@ export default function CityScene({ showStats }: { showStats: boolean }) {
 
   const findings = city?.findings;
   const errors = layers.errors;
-  const contents = useCityStore((state) => state.contents);
   const fileSeverity = useMemo(
     () => (errors ? severityByFile(markedFindings(findings ?? [], contents)) : new Map<string, Severity>()),
     [errors, findings, contents],

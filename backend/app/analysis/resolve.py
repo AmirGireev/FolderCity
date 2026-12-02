@@ -26,6 +26,10 @@ def _common_prefix_length(a: str, b: str) -> int:
     return count
 
 
+def _with_parent(dotted: str) -> list[str]:
+    return [dotted, dotted.rsplit(".", 1)[0]] if "." in dotted else [dotted]
+
+
 def _closest(matches: list[str], importer: str) -> Optional[str]:
     if not matches:
         return None
@@ -65,7 +69,7 @@ class Resolver:
         elif language in JAVASCRIPT_FAMILY:
             found = self._resolve_javascript(importer, ref.module)
         elif language == "csharp":
-            found = self._resolve_namespace(importer, ref.module, "csharp", try_parent=True)
+            found = self._resolve_namespace(ref.module, "csharp", try_parent=True)
         elif language == "java":
             found = self._resolve_java(importer, ref)
         elif language in ("c", "cpp"):
@@ -149,11 +153,8 @@ class Resolver:
                 base = _dir_of(base)
         return []
 
-    def _resolve_namespace(self, importer: str, namespace: str, language: str, try_parent: bool) -> list[str]:
-        names = [namespace]
-        if try_parent and "." in namespace:
-            names.append(namespace.rsplit(".", 1)[0])
-        for name in names:
+    def _resolve_namespace(self, namespace: str, language: str, try_parent: bool) -> list[str]:
+        for name in _with_parent(namespace) if try_parent else [namespace]:
             files = [p for p in self.namespaces.get(name, []) if language_of(p) == language]
             if files:
                 return files if len(files) <= MAX_GROUP_FILES else []
@@ -161,11 +162,8 @@ class Resolver:
 
     def _resolve_java(self, importer: str, ref: ImportRef) -> list[str]:
         if "*" in ref.names:
-            return self._resolve_namespace(importer, ref.module, "java", try_parent=False)
-        names = [ref.module]
-        if "." in ref.module:
-            names.append(ref.module.rsplit(".", 1)[0])
-        for name in names:
+            return self._resolve_namespace(ref.module, "java", try_parent=False)
+        for name in _with_parent(ref.module):
             found = self._dotted_lookup("java", name, importer)
             if found:
                 return [found]

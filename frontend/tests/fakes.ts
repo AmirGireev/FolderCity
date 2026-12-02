@@ -26,7 +26,6 @@ export function bytesOf(value: string | { $bytes: number[] }): Uint8Array {
   return isBytes(value) ? Uint8Array.from(value.$bytes) : new TextEncoder().encode(value);
 }
 
-
 export function memoryDir(name: string, tree: Tree): FsDirectory {
   return {
     kind: "directory",
@@ -42,7 +41,6 @@ export function memoryDir(name: string, tree: Tree): FsDirectory {
     },
   };
 }
-
 
 export function fakeEntry(name: string, value: Tree | string | { $bytes: number[] }, chunk: number): FileSystemEntry {
   if (typeof value === "string" || isBytes(value)) {
@@ -62,7 +60,6 @@ export function fakeEntry(name: string, value: Tree | string | { $bytes: number[
     createReader() {
       let position = 0;
       return {
-
         readEntries(ok: (e: FileSystemEntry[]) => void) {
           const batch = children.slice(position, position + chunk);
           position += chunk;
@@ -72,7 +69,6 @@ export function fakeEntry(name: string, value: Tree | string | { $bytes: number[
     },
   } as unknown as FileSystemDirectoryEntry;
 }
-
 
 export function fakeHandle(name: string, tree: Tree): FileSystemDirectoryHandle {
   return {

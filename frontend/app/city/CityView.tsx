@@ -3,12 +3,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import {
-  clampHeight,
-  clampWidth,
-  codeBesidePane,
-  effectiveWidth,
-} from "../../src/city/paneLayout";
+import { clampHeight, clampWidth, codeBesidePane, effectiveWidth } from "../../src/city/paneLayout";
 import { useCityStore } from "../../src/city/store";
 import { CodeViewer } from "./CodeViewer";
 import { ScanSummary } from "./ScanSummary";
@@ -74,6 +69,7 @@ export function CityView() {
 
   const beside = codeBesidePane(width, containerWidth);
   const paneWidth = width === null ? "100%" : `${effectiveWidth(width, containerWidth)}px`;
+  const panelStyle = beside ? { flex: "1 1 0", minWidth: 0 } : { flex: "1 1 100%" };
 
   return (
     <div className="city-layout" data-testid="city-view">
@@ -88,11 +84,8 @@ export function CityView() {
             <div className="resize-handle corner" role="separator" aria-label="Resize" onPointerDown={startDrag("xy")} />
             <FullscreenBar />
           </div>
-          <ScanSummary style={beside ? { flex: "1 1 0", minWidth: 0 } : { flex: "1 1 100%" }} />
-          <CodeViewer
-            height={beside ? height : belowHeight}
-            style={beside ? { flex: "1 1 0", minWidth: 0 } : { flex: "1 1 100%" }}
-          />
+          <ScanSummary style={panelStyle} />
+          <CodeViewer height={beside ? height : belowHeight} style={panelStyle} />
         </div>
       </div>
       <Sidebar />

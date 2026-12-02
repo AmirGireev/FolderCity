@@ -75,7 +75,7 @@ export function languageExtension(path: string): Extension {
     case "html": return html();
     case "csharp": return StreamLanguage.define(csharp);
     case "java": return java();
-    case "c": return cpp();
+    case "c":
     case "cpp": return cpp();
     default: return [];
   }

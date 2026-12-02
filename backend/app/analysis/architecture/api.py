@@ -28,7 +28,7 @@ def python_routes(path: str, content: str) -> list[Finding]:
         if verb == "route":
             found = PY_METHODS.search(match.group(4))
             methods = ",".join(m.strip(" \"'").upper() for m in found.group(1).split(",") if m.strip()) if found else "GET"
-        elif verb in ("api_route",):
+        elif verb == "api_route":
             methods = "ANY"
         elif verb == "websocket":
             methods = "WS"

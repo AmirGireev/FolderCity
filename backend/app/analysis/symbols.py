@@ -6,22 +6,11 @@ from typing import Optional
 from tree_sitter import Node
 
 from ..models import Symbol
-from .parsing import JAVASCRIPT_FAMILY, language_of, lines_of, parse, text_of
-from .symbols_generic import generic_symbols
+from .parsing import JAVASCRIPT_FAMILY, language_of, parse, text_of
+from .symbols_generic import MAX_DEPTH, field_text, generic_symbols, make_symbol
 
-MAX_DEPTH = 200
 JS_CLASS_TYPES = {"class_declaration", "abstract_class_declaration", "class"}
 JS_FUNCTION_VALUES = {"arrow_function", "function_expression", "function", "generator_function"}
-
-
-def _symbol(file_id: str, kind: str, name: str, outer: Node) -> Symbol:
-    start, end = lines_of(outer)
-    return Symbol(id=f"{file_id}#{name}@{start}", fileId=file_id, kind=kind, name=name, startLine=start, endLine=end)  # type: ignore[arg-type]
-
-
-def _name(node: Node, source: bytes) -> Optional[str]:
-    name_node = node.child_by_field_name("name")
-    return text_of(name_node, source) if name_node is not None else None
 
 
 def _python_symbols(root: Node, source: bytes, file_id: str) -> list[Symbol]:
@@ -36,16 +25,16 @@ def _python_symbols(root: Node, source: bytes, file_id: str) -> list[Symbol]:
                 visit(inner, node, owner, depth + 1)
             return
         if node.type == "function_definition":
-            name = _name(node, source)
+            name = field_text(node, source)
             if name:
-                found.append(_symbol(file_id, "method" if owner else "function", f"{owner}.{name}" if owner else name, outer))
+                found.append(make_symbol(file_id, "method" if owner else "function", f"{owner}.{name}" if owner else name, outer))
             return
         if node.type == "class_definition":
-            name = _name(node, source)
+            name = field_text(node, source)
             if not name:
                 return
             qualified = f"{owner}.{name}" if owner else name
-            found.append(_symbol(file_id, "class", qualified, outer))
+            found.append(make_symbol(file_id, "class", qualified, outer))
             body = node.child_by_field_name("body")
             if body is not None:
                 for child in body.children:
@@ -70,22 +59,22 @@ def _javascript_symbols(root: Node, source: bytes, file_id: str) -> list[Symbol]
                 visit(child, node, owner, depth + 1)
             return
         if kind in ("function_declaration", "generator_function_declaration"):
-            name = _name(node, source)
+            name = field_text(node, source)
             if name:
-                found.append(_symbol(file_id, "function", name, outer))
+                found.append(make_symbol(file_id, "function", name, outer))
             return
         if kind in JS_CLASS_TYPES:
-            name = _name(node, source)
+            name = field_text(node, source)
             if not name:
                 return
-            found.append(_symbol(file_id, "class", name, outer))
+            found.append(make_symbol(file_id, "class", name, outer))
             body = node.child_by_field_name("body")
             if body is not None:
                 for child in body.children:
                     if child.type == "method_definition":
-                        method = _name(child, source)
+                        method = field_text(child, source)
                         if method:
-                            found.append(_symbol(file_id, "method", f"{name}.{method}", child))
+                            found.append(make_symbol(file_id, "method", f"{name}.{method}", child))
             return
         if kind in ("lexical_declaration", "variable_declaration"):
             for declarator in node.children:
@@ -96,9 +85,9 @@ def _javascript_symbols(root: Node, source: bytes, file_id: str) -> list[Symbol]
                 if value is None or name_node is None or name_node.type != "identifier":
                     continue
                 if value.type in JS_FUNCTION_VALUES:
-                    found.append(_symbol(file_id, "function", text_of(name_node, source), outer))
+                    found.append(make_symbol(file_id, "function", text_of(name_node, source), outer))
                 elif value.type in JS_CLASS_TYPES:
-                    found.append(_symbol(file_id, "class", text_of(name_node, source), outer))
+                    found.append(make_symbol(file_id, "class", text_of(name_node, source), outer))
             return
         if kind in ("program", "statement_block", "namespace_declaration", "internal_module", "module", "ambient_declaration"):
             for child in node.children:

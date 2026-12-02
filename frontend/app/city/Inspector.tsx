@@ -3,6 +3,7 @@
 
 import { formatBytes } from "../../src/city/format";
 import { useCityStore } from "../../src/city/store";
+import { isFolderNode } from "../../src/city/tree";
 import { ArchitectureInfo } from "./ArchitectureInfo";
 import { FindingsInfo } from "./FindingsInfo";
 import { MetricsInfo } from "./MetricsInfo";
@@ -21,7 +22,7 @@ export function Inspector() {
     );
   }
 
-  const isFolder = node.type === "folder" || node.type === "empty_folder";
+  const isFolder = isFolderNode(node);
   const imports = relations.imports.get(node.id) ?? [];
   const importedBy = relations.importedBy.get(node.id) ?? [];
   return (
@@ -52,9 +53,9 @@ export function Inspector() {
         <>
           <RelationList title="Imports" ids={imports.map((edge) => edge.target)} onPick={selectAndFly} />
           <RelationList title="Imported by" ids={importedBy.map((edge) => edge.source)} onPick={selectAndFly} />
+          <MetricsInfo node={node} />
         </>
       )}
-      {!isFolder && extended && <MetricsInfo node={node} />}
       {!isFolder && <FindingsInfo fileId={node.id} />}
       {!isFolder && <ArchitectureInfo fileId={node.id} extended={extended} />}
     </section>

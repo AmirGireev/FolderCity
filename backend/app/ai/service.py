@@ -1,7 +1,6 @@
 # Wires the AI layer together: indexing a repo once, answering questions and protecting the costs.
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Optional
@@ -9,9 +8,9 @@ from typing import Optional
 from ..models import ArchitectureNode, Symbol
 from ..scan.model import ScanFile
 from .assistant import Answer, Assistant
-from .chunking import build_chunks, line_counts, repo_hash
+from .chunking import Chunk, build_chunks, line_counts, repo_hash
 from .embeddings import Embedder, default_embedder
-from .limits import RateLimiter
+from .limits import RateLimiter, int_env
 from .llm import LLM, default_llm
 from .store import ChunkStore, RepoInfo, default_store
 
@@ -56,47 +55,41 @@ class AssistantService:
     ) -> IndexResult:
         chunks = build_chunks(files, symbols)
         embeddings: Optional[list[list[float]]] = None
-        model_name = KEYWORD_ONLY_MODEL
         if self.embedder is not None:
-            model_name = self.embedder.model_name
-        key = repo_hash(files, model_name)
-        if self.store.has_repo(key):
-            return IndexResult(key, len(chunks), True, "hybrid" if self.embedder is not None else "keyword")
-
-        if self.embedder is not None:
-            try:
-                embeddings = []
-                texts = [chunk.embedding_text() for chunk in chunks]
-                for start in range(0, len(texts), EMBED_BATCH):
-                    embeddings += self.embedder.embed(texts[start : start + EMBED_BATCH])
-            except Exception:
-                embeddings = None
-                model_name = KEYWORD_ONLY_MODEL
-                key = repo_hash(files, model_name)
-                if self.store.has_repo(key):
-                    return IndexResult(key, len(chunks), True, "keyword")
+            key = repo_hash(files, self.embedder.model_name)
+            if self.store.has_repo(key):
+                return IndexResult(key, len(chunks), True, "hybrid")
+            embeddings = self._embed(self.embedder, chunks)
+        if embeddings is None:
+            key = repo_hash(files, KEYWORD_ONLY_MODEL)
+            if self.store.has_repo(key):
+                return IndexResult(key, len(chunks), True, "keyword")
         info = RepoInfo(root_name=root_name, files=line_counts(files), architecture=architecture)
         self.store.save_repo(key, info, chunks, embeddings)
         return IndexResult(key, len(chunks), False, "hybrid" if embeddings is not None else "keyword")
 
+    @staticmethod
+    def _embed(embedder: Embedder, chunks: list[Chunk]) -> Optional[list[list[float]]]:
+        texts = [chunk.embedding_text() for chunk in chunks]
+        embeddings: list[list[float]] = []
+        try:
+            for start in range(0, len(texts), EMBED_BATCH):
+                embeddings += embedder.embed(texts[start : start + EMBED_BATCH])
+        except Exception:
+            return None
+        return embeddings
+
     def ask(self, repo_hash_value: str, question: str) -> Answer:
         return self.assistant.ask(repo_hash_value, question)
-
-
-def _int_env(name: str, default: int) -> int:
-    try:
-        return int(os.environ.get(name, default))
-    except ValueError:
-        return default
 
 
 @lru_cache(maxsize=1)
 def get_service() -> AssistantService:
     embedder = default_embedder()
     dimension = embedder.dimension if embedder is not None else 384
-    per_minute = _int_env("RATE_LIMIT_PER_MINUTE", 10)
-    per_day = _int_env("RATE_LIMIT_PER_DAY", 200)
-    index_per_hour = _int_env("INDEX_LIMIT_PER_HOUR", 10)
+    per_minute = int_env("RATE_LIMIT_PER_MINUTE", 10)
+    per_day = int_env("RATE_LIMIT_PER_DAY", 200)
+    index_per_hour = int_env("INDEX_LIMIT_PER_HOUR", 10)
     return AssistantService(
         store=default_store(dimension),
         embedder=embedder,

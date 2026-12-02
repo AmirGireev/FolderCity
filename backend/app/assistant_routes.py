@@ -20,9 +20,6 @@ class AskRequest(BaseModel):
     question: str = Field(max_length=MAX_QUESTION_CHARS * 4)
 
 
-_limit = enforce
-
-
 @router.get("/assistant/status")
 def assistant_status(service: AssistantService = Depends(get_service)) -> dict[str, bool]:
     return service.status
@@ -32,7 +29,7 @@ def assistant_status(service: AssistantService = Depends(get_service)) -> dict[s
 def index_repo(
     request: Request, scan: ScanResult = Depends(read_scan), service: AssistantService = Depends(get_service)
 ) -> dict[str, object]:
-    _limit(service.index_limiter, request)
+    enforce(service.index_limiter, request)
     if len(scan.files) > MAX_FILES or sum(len(f.content or "") for f in scan.files) > MAX_INDEX_BYTES:
         raise HTTPException(status_code=413, detail="The repo is too large to index.")
     analysis = analyze(scan, with_findings=False)
@@ -47,7 +44,7 @@ def index_repo(
 
 @router.post("/ask")
 def ask(body: AskRequest, request: Request, service: AssistantService = Depends(get_service)) -> dict[str, object]:
-    _limit(service.ask_limiter, request)
+    enforce(service.ask_limiter, request)
     try:
         answer = service.ask(body.repoHash, body.question)
     except AssistantError as err:

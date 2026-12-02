@@ -2,8 +2,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { API_URL } from "../src/backend";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const SHOW_AFTER_MS = 1500;
 const RETRY_MS = 4000;
 const MAX_TRIES = 30;

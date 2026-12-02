@@ -1,8 +1,7 @@
 // Talks to the backend: indexes a repo once and asks questions about it.
+import { API_URL, errorDetail } from "../backend";
 import { encodeScan } from "../scan/encode";
 import type { ScanResult } from "../types/scan";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export interface Reference {
   file: string;
@@ -43,10 +42,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
     headers: { "Content-Type": "application/json" },
   });
-  if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { detail?: unknown } | null;
-    throw new ApiError(response.status, typeof body?.detail === "string" ? body.detail : `Error ${response.status}`);
-  }
+  if (!response.ok) throw new ApiError(response.status, await errorDetail(response, `Error ${response.status}`));
   return (await response.json()) as T;
 }
 

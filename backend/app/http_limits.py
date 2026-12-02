@@ -6,7 +6,7 @@ from functools import lru_cache
 
 from fastapi import HTTPException, Request
 
-from .ai.limits import RateLimiter
+from .ai.limits import RateLimiter, int_env
 
 DEFAULT_ORIGIN = "http://localhost:3000"
 
@@ -16,21 +16,14 @@ def allowed_origins() -> list[str]:
     return [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
 
 
-def _int_env(name: str, default: int) -> int:
-    try:
-        return int(os.environ.get(name, default))
-    except ValueError:
-        return default
-
-
 @lru_cache(maxsize=1)
 def import_limiter() -> RateLimiter:
-    return RateLimiter([(_int_env("IMPORT_LIMIT_PER_HOUR", 20), 3_600)])
+    return RateLimiter([(int_env("IMPORT_LIMIT_PER_HOUR", 20), 3_600)])
 
 
 @lru_cache(maxsize=1)
 def city_limiter() -> RateLimiter:
-    return RateLimiter([(_int_env("CITY_LIMIT_PER_HOUR", 60), 3_600)])
+    return RateLimiter([(int_env("CITY_LIMIT_PER_HOUR", 60), 3_600)])
 
 
 def client_key(request: Request) -> str:

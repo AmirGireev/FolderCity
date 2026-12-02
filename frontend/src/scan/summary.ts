@@ -6,7 +6,6 @@ export interface ScanSummary {
   emptyFolders: number;
   files: number;
   emptyFiles: number;
-
   withoutContent: number;
   truncated: boolean;
 }

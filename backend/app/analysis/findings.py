@@ -55,25 +55,27 @@ def severity_for(rule: str) -> str:
 COMMAND_LINE_TOOL = re.compile(r"^\s*(import click|from click|import argparse|from argparse|import typer|from typer)\b|\bsys\.argv\b", re.MULTILINE)
 
 
+def _with_severity(finding: Finding, severity: str) -> Finding:
+    return finding.model_copy(update={"severity": severity})
+
+
 def adjust_finding(finding: Finding, line_text: str, file_text: str = "") -> Optional[Finding]:
     if finding.rule in ("S602", "S604", "S605") and "possible injection" in finding.message and COMMAND_LINE_TOOL.search(file_text):
-        return finding.model_copy(update={"severity": "medium"})
+        return _with_severity(finding, "medium")
     if finding.rule == "S311":
         if not SECURITY_VALUE.search(line_text):
             return None
         return finding.model_copy(update={"message": WEAK_RANDOM_MESSAGE, "severity": "medium"})
     if finding.rule == "S324":
         if PASSWORD_WORDS.search(line_text):
-            severity = "high"
-        elif SECURITY_VALUE.search(line_text) or "token" in line_text.lower():
-            severity = "medium"
-        else:
-            severity = "low"
-        return finding.model_copy(update={"severity": severity})
+            return _with_severity(finding, "high")
+        if SECURITY_VALUE.search(line_text) or "token" in line_text.lower():
+            return _with_severity(finding, "medium")
+        return _with_severity(finding, "low")
     if finding.rule in ("S102", "S307") and CONSTANT_CODE.search(line_text):
         return None
     if finding.rule in ("S102", "S307") and "compile(" in line_text:
-        return finding.model_copy(update={"severity": "medium"})
+        return _with_severity(finding, "medium")
     if finding.rule in ("S105", "S106", "S107"):
         literal = QUOTED.search(line_text)
         value = literal.group(2) if literal else ""
@@ -92,17 +94,15 @@ def adjust_finding(finding: Finding, line_text: str, file_text: str = "") -> Opt
         if value and SLUG_VALUE.match(value) and DESCRIBES_A_FIELD.search(value):
             return None
         if value and PLACEHOLDER_VALUE.search(value):
-            return finding.model_copy(update={"severity": "low"})
-    if finding.rule in ("S308", "S310", "S610", "S611"):
-        return finding.model_copy(update={"severity": "low"})
+            return _with_severity(finding, "low")
+    if finding.rule in ("S308", "S310", "S610", "S611", "S704"):
+        return _with_severity(finding, "low")
     if finding.rule in ("S602", "S604", "S605") and "seems safe" in finding.message:
-        return finding.model_copy(update={"severity": "low"})
+        return _with_severity(finding, "low")
     if finding.rule == "S608" and "quote_name(" in line_text:
         return None
-    if finding.rule == "S704":
-        return finding.model_copy(update={"severity": "low"})
     if finding.rule.startswith("S") and is_low_priority_path(finding.fileId):
-        return finding.model_copy(update={"severity": "low"})
+        return _with_severity(finding, "low")
     return finding
 
 
@@ -153,15 +153,14 @@ def run_ruff(python_files: dict[str, str]) -> list[Finding]:
 
 def find_findings(files: dict[str, str], use_ruff: bool = True) -> list[Finding]:
     python_files = {p: c for p, c in files.items() if language_of(p) == "python"}
-    ruff = run_ruff(python_files) if use_ruff else []
-    adjusted = []
-    for finding in ruff:
-        lines = python_files[finding.fileId].split("\n")
-        text = lines[finding.line - 1] if 1 <= finding.line <= len(lines) else ""
-        kept = adjust_finding(finding, text, python_files[finding.fileId])
+    ruff: list[Finding] = []
+    for finding in run_ruff(python_files) if use_ruff else []:
+        file_text = python_files[finding.fileId]
+        lines = file_text.split("\n")
+        line_text = lines[finding.line - 1] if 1 <= finding.line <= len(lines) else ""
+        kept = adjust_finding(finding, line_text, file_text)
         if kept is not None:
-            adjusted.append(kept)
-    ruff = adjusted
+            ruff.append(kept)
     covered = {(f.fileId, f.line, f.rule) for f in ruff}
     found: dict[str, Finding] = {f.id: f for f in ruff}
     for path, content in sorted(files.items()):

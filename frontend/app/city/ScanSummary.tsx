@@ -7,6 +7,10 @@ import { useCityStore } from "../../src/city/store";
 
 const PREVIEW_CHARS = 20000;
 
+function plural(count: number, word: string): string {
+  return count === 1 ? word : `${word}s`;
+}
+
 export function ScanSummary({ style }: { style?: CSSProperties }) {
   const scan = useCityStore((state) => state.scan);
   const codeOpened = useCityStore((state) => state.codeOpened);
@@ -14,14 +18,14 @@ export function ScanSummary({ style }: { style?: CSSProperties }) {
 
   if (!scan || codeOpened) return null;
   const summary = summarize(scan);
+  const { rootName } = scan;
 
   function download() {
-    if (!scan) return;
-    const blob = new Blob([JSON.stringify(scan, null, 2) + "\n"], { type: "application/json" });
+    const blob = new Blob([json + "\n"], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${scan.rootName}.scan.json`;
+    link.download = `${rootName}.scan.json`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -29,15 +33,15 @@ export function ScanSummary({ style }: { style?: CSSProperties }) {
   return (
     <section className="scan-summary" data-testid="scan-summary" style={style}>
       <h3>
-        “{scan.rootName}” scanned: <strong>{summary.files}</strong> {summary.files === 1 ? "file" : "files"} in{" "}
-        <strong>{summary.folders}</strong> {summary.folders === 1 ? "folder" : "folders"}
+        “{rootName}” scanned: <strong>{summary.files}</strong> {plural(summary.files, "file")} in{" "}
+        <strong>{summary.folders}</strong> {plural(summary.folders, "folder")}
       </h3>
       <ul>
         <li>
-          {summary.emptyFolders} empty {summary.emptyFolders === 1 ? "folder" : "folders"}
+          {summary.emptyFolders} empty {plural(summary.emptyFolders, "folder")}
         </li>
         <li>
-          {summary.emptyFiles} empty {summary.emptyFiles === 1 ? "file" : "files"}
+          {summary.emptyFiles} empty {plural(summary.emptyFiles, "file")}
         </li>
         <li>{summary.withoutContent} without content (images, binary files, too large)</li>
       </ul>

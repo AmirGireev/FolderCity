@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { scrollTopToCenter } from "../../src/city/scroll";
 import { clampRange, highlightField, languageExtension, languageNameFor, setHighlight } from "../../src/city/codeHighlight";
 import { useCityStore } from "../../src/city/store";
+import { isFileNode } from "../../src/city/tree";
 
 function CodeEditor({ path, content }: { path: string; content: string }) {
   const host = useRef<HTMLDivElement>(null);
@@ -67,7 +68,7 @@ export function CodeViewer({ height, style }: { height?: number; style?: CSSProp
     [node, symbols],
   );
 
-  if (!showCode || !node || (node.type !== "file" && node.type !== "empty_file")) return null;
+  if (!showCode || !node || !isFileNode(node)) return null;
   const content = contents.get(node.id);
 
   return (

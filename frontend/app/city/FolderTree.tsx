@@ -4,12 +4,12 @@
 import { useEffect, useMemo, useRef } from "react";
 import { colorForExtension } from "../../src/city/colors";
 import { revealInContainer } from "../../src/city/scroll";
-import { childrenByParent, visibleRows } from "../../src/city/tree";
+import { childrenByParent, isFolderNode, visibleRows } from "../../src/city/tree";
 import { useCityStore } from "../../src/city/store";
 import type { CityNode } from "../../src/types/cityModel";
 
 function Icon({ node }: { node: CityNode }) {
-  if (node.type === "folder" || node.type === "empty_folder") {
+  if (isFolderNode(node)) {
     const empty = node.type === "empty_folder";
     return (
       <svg className={`tree-icon folder${empty ? " empty" : ""}`} viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
@@ -81,13 +81,13 @@ export function FolderTree() {
                 disabled={!hasChildren}
                 onClick={() => useCityStore.getState().toggleExpanded(node.id)}
               >
-                {hasChildren ? (expanded ? "▾" : "▸") : ""}
+                {hasChildren && (expanded ? "▾" : "▸")}
               </button>
               <Icon node={node} />
               <button type="button" className="tree-name" onClick={() => useCityStore.getState().selectAndFly(node.id)}>
                 {node.path === "" ? `${node.name} (root)` : node.name}
               </button>
-              {isFolder && node.type === "folder" && <span className="tree-count">{node.metrics.fileCount ?? 0}</span>}
+              {node.type === "folder" && <span className="tree-count">{node.metrics.fileCount ?? 0}</span>}
             </li>
           );
         })}

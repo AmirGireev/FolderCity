@@ -35,6 +35,7 @@ SQL_TEXT = re.compile(
 )
 SQL_CALLS = frozenset({"execute", "executemany", "executescript", "query", "raw", "exec", "queryRaw", "executeRaw", "$queryRawUnsafe", "$executeRawUnsafe"})
 MIN_SECRET_LENGTH = 6
+FUNCTION_CONSTRUCTOR_MESSAGE = "Function() builds code from text. Avoid it."
 
 
 def is_test_path(path: str) -> bool:
@@ -69,23 +70,30 @@ def _string_parts(node: Node, source: bytes, language: str) -> Optional[tuple[st
     return None
 
 
+def _plain_string(node: Optional[Node], source: bytes, language: str) -> Optional[str]:
+    if node is None:
+        return None
+    parts = _string_parts(node, source, language)
+    return parts[0] if parts is not None and not parts[1] else None
+
+
+def _member_name(node: Node, source: bytes) -> Optional[str]:
+    field_name = "attribute" if node.type == "attribute" else "property"
+    member = node.child_by_field_name(field_name)
+    return text_of(member, source) if member is not None else None
+
+
 def _target_name(node: Optional[Node], source: bytes, language: str) -> Optional[str]:
     if node is None:
         return None
     if node.type in ("identifier", "property_identifier", "shorthand_property_identifier"):
         return text_of(node, source)
-    if node.type == "attribute":
-        attribute = node.child_by_field_name("attribute")
-        return text_of(attribute, source) if attribute is not None else None
-    if node.type == "member_expression":
-        prop = node.child_by_field_name("property")
-        return text_of(prop, source) if prop is not None else None
+    if node.type in ("attribute", "member_expression"):
+        return _member_name(node, source)
     if node.type in ("subscript", "subscript_expression"):
         key = node.child_by_field_name("subscript") or node.child_by_field_name("index")
-        parts = _string_parts(key, source, language) if key is not None else None
-        return parts[0] if parts is not None and not parts[1] else None
-    parts = _string_parts(node, source, language)
-    return parts[0] if parts is not None and not parts[1] else None
+        return _plain_string(key, source, language)
+    return _plain_string(node, source, language)
 
 
 def _looks_secret(name: str, value: str) -> bool:
@@ -99,36 +107,36 @@ def _looks_secret(name: str, value: str) -> bool:
     return len(stripped) >= MIN_SECRET_LENGTH and not PLACEHOLDER.search(stripped)
 
 
+ASSIGNMENT_FIELDS = {
+    "keyword_argument": ("name", "value"),
+    "pair": ("key", "value"),
+    "variable_declarator": ("name", "value"),
+    "assignment_expression": ("left", "right"),
+}
+
+
 def _secret_hits(node: Node, source: bytes, language: str, severity: str) -> list[RuleHit]:
-    pairs: list[tuple[Optional[Node], Optional[Node]]] = []
     if node.type == "assignment" and language == "python":
-        pairs.append((node.child_by_field_name("left"), node.child_by_field_name("right")))
-    elif node.type == "keyword_argument":
-        pairs.append((node.child_by_field_name("name"), node.child_by_field_name("value")))
-    elif node.type == "pair":
-        pairs.append((node.child_by_field_name("key"), node.child_by_field_name("value")))
-    elif node.type == "variable_declarator":
-        pairs.append((node.child_by_field_name("name"), node.child_by_field_name("value")))
-    elif node.type == "assignment_expression":
-        pairs.append((node.child_by_field_name("left"), node.child_by_field_name("right")))
-    hits = []
-    for target, value in pairs:
-        name = _target_name(target, source, language)
-        parts = _string_parts(value, source, language) if value is not None else None
-        if name and parts is not None and not parts[1] and _looks_secret(name, parts[0]):
-            hits.append(
-                RuleHit("FC001", _line(node), f"A value for '{name}' is written directly in the code. Use an environment variable or a secret store.", severity)
-            )
-    return hits
+        fields = ("left", "right")
+    elif node.type in ASSIGNMENT_FIELDS:
+        fields = ASSIGNMENT_FIELDS[node.type]
+    else:
+        return []
+    name = _target_name(node.child_by_field_name(fields[0]), source, language)
+    value = _plain_string(node.child_by_field_name(fields[1]), source, language)
+    if not name or value is None or not _looks_secret(name, value):
+        return []
+    message = f"A value for '{name}' is written directly in the code. Use an environment variable or a secret store."
+    return [RuleHit("FC001", _line(node), message, severity)]
 
 
 def _token_hit(node: Node, source: bytes, language: str) -> Optional[RuleHit]:
-    parts = _string_parts(node, source, language)
-    if parts is None or parts[1]:
+    text = _plain_string(node, source, language)
+    if text is None:
         return None
-    if any(pattern.search(parts[0]) for pattern in TOKEN_PATTERNS):
+    if any(pattern.search(text) for pattern in TOKEN_PATTERNS):
         return RuleHit("FC001", _line(node), "A text that looks like an API key or private key is written directly in the code.", "high")
-    link = URL_WITH_PASSWORD.match(parts[0])
+    link = URL_WITH_PASSWORD.match(text)
     if link is not None and not PLACEHOLDER.search(link.group(0)):
         return RuleHit("FC001", _line(node), "A web or database address with a user name and password is written directly in the code.", "high")
     return None
@@ -140,12 +148,8 @@ def _call_name(node: Node, source: bytes) -> Optional[str]:
         return None
     if function.type == "identifier":
         return text_of(function, source)
-    if function.type == "attribute":
-        attribute = function.child_by_field_name("attribute")
-        return text_of(attribute, source) if attribute is not None else None
-    if function.type == "member_expression":
-        prop = function.child_by_field_name("property")
-        return text_of(prop, source) if prop is not None else None
+    if function.type in ("attribute", "member_expression"):
+        return _member_name(function, source)
     return None
 
 
@@ -202,13 +206,12 @@ def _call_hits(node: Node, source: bytes, language: str) -> list[RuleHit]:
     function = node.child_by_field_name("function")
     is_plain = function is not None and function.type == "identifier"
     if name in ("eval", "exec") and is_plain and (language == "python" or name == "eval"):
-        parts = _string_parts(argument, source, language) if argument is not None else None
-        literal = parts is not None and not parts[1]
+        literal = _plain_string(argument, source, language) is not None
         hits.append(
             RuleHit("FC002", _line(node), f"{name}() runs text as code. Avoid it, or limit the input strictly.", "low" if literal else "high")
         )
     elif language != "python" and name == "Function" and is_plain:
-        hits.append(RuleHit("FC002", _line(node), "Function() builds code from text. Avoid it.", "high"))
+        hits.append(RuleHit("FC002", _line(node), FUNCTION_CONSTRUCTOR_MESSAGE, "high"))
     elif language != "python" and name in ("setTimeout", "setInterval") and is_plain and argument is not None:
         parts = _string_parts(argument, source, language)
         joined_text = argument.type == "binary_expression" and _contains_string(argument, source, language)
@@ -297,26 +300,30 @@ def template_hits(content: str) -> list[RuleHit]:
 YAML_SECRET = re.compile(r"^\s*-?\s*([\w.-]*(pass(word|wd)?|pwd|secret|token|api[_-]?key|private[_-]?key)[\w.-]*)\s*:\s*[\"']?([^\s\"'#]{4,})[\"']?\s*(#.*)?$", re.IGNORECASE)
 
 
-YAML_NOT_SECRET_VALUES = {"null", "none", "true", "false", "write", "read", "none", "inherit", "required", "optional"}
+YAML_NOT_SECRET_VALUES = {"null", "none", "true", "false", "write", "read", "inherit", "required", "optional"}
 
 
 def yaml_hits(content: str) -> list[RuleHit]:
     hits: list[RuleHit] = []
     for number, text in enumerate(content.split("\n"), start=1):
         match = YAML_SECRET.match(text)
-        if match is None or NOT_A_SECRET.search(match.group(1)) or PLACEHOLDER.search(match.group(4)):
+        if match is None:
             continue
-        if match.group(4).startswith(("$", "!", "&", "*", "{", "[", "|", ">")) or match.group(4).lower() in YAML_NOT_SECRET_VALUES:
+        key, value = match.group(1), match.group(4)
+        if NOT_A_SECRET.search(key) or PLACEHOLDER.search(value):
             continue
-        hits.append(RuleHit("FC001", number, f"A value for '{match.group(1)}' is written directly in this configuration file. Use an environment variable or a secret store.", "medium"))
+        if value.startswith(("$", "!", "&", "*", "{", "[", "|", ">")) or value.lower() in YAML_NOT_SECRET_VALUES:
+            continue
+        hits.append(RuleHit("FC001", number, f"A value for '{key}' is written directly in this configuration file. Use an environment variable or a secret store.", "medium"))
     return hits
 
 
 def scan_rules(path: str, content: str) -> list[RuleHit]:
-    if path.lower().endswith(TEMPLATE_EXTENSIONS):
+    lowered = path.lower()
+    if lowered.endswith(TEMPLATE_EXTENSIONS):
         return template_hits(content)
-    if path.lower().endswith((".yaml", ".yml")):
-        return [] if "/workflows/" in "/" + path.lower() else yaml_hits(content)
+    if lowered.endswith((".yaml", ".yml")):
+        return [] if "/workflows/" in "/" + lowered else yaml_hits(content)
     language = language_of(path)
     if language != "python" and language not in JAVASCRIPT_FAMILY:
         return []
@@ -339,11 +346,11 @@ def scan_rules(path: str, content: str) -> list[RuleHit]:
         elif node.type == "new_expression":
             constructor = node.child_by_field_name("constructor")
             if constructor is not None and text_of(constructor, source) == "Function" and language != "python":
-                hits.append(RuleHit("FC002", _line(node), "Function() builds code from text. Avoid it.", "high"))
+                hits.append(RuleHit("FC002", _line(node), FUNCTION_CONSTRUCTOR_MESSAGE, "high"))
         stack.extend(node.children)
     if language == "python":
         hits += taint_hits(content)
     else:
         hits += taint_hits_js(content, language)
-    unique ={(hit.rule, hit.line, hit.message): hit for hit in hits}
+    unique = {(hit.rule, hit.line, hit.message): hit for hit in hits}
     return sorted(unique.values(), key=lambda hit: (hit.line, hit.rule, hit.message))

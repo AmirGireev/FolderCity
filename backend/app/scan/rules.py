@@ -45,9 +45,7 @@ def redact_env_template(text: str) -> str:
         line = raw.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
-        if line.startswith("export "):
-            line = line[len("export ") :].lstrip()
-        name = line.split("=", 1)[0].strip()
+        name = line.removeprefix("export ").split("=", 1)[0].strip()
         if ENV_NAME.match(name):
             names.append(name)
     return "".join(f"{name}=\n" for name in names)

@@ -10,6 +10,8 @@ from ..models import ArchitectureNode
 from .chunking import Chunk
 from .embeddings import cosine
 
+SELECT_CHUNKS = "SELECT file_path, start_line, end_line, symbol, content FROM chunks "
+
 
 @dataclass(frozen=True)
 class RepoInfo:
@@ -161,8 +163,7 @@ class PgStore:
         self.ensure_schema()
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT file_path, start_line, end_line, symbol, content FROM chunks "
-                "WHERE repo_hash = %s ORDER BY file_path, start_line, end_line",
+                SELECT_CHUNKS + "WHERE repo_hash = %s ORDER BY file_path, start_line, end_line",
                 (repo_hash,),
             ).fetchall()
         return [Chunk(*row) for row in rows]
@@ -171,8 +172,7 @@ class PgStore:
         self.ensure_schema()
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT file_path, start_line, end_line, symbol, content FROM chunks "
-                "WHERE repo_hash = %s AND embedding IS NOT NULL "
+                SELECT_CHUNKS + "WHERE repo_hash = %s AND embedding IS NOT NULL "
                 "ORDER BY embedding <=> %s::vector LIMIT %s",
                 (repo_hash, _vector_literal(embedding), limit),
             ).fetchall()

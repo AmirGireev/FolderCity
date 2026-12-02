@@ -69,6 +69,20 @@ function edgeCapacity(folder: CityNode, edge: Edge): number {
   return room < GATE.minWidth ? 1 : Math.floor((room + GATE.gap) / (GATE.minWidth + GATE.gap));
 }
 
+function gateLine(folder: CityNode, edge: Edge): number {
+  const { position, width, depth } = folder.dimensions;
+  switch (edge) {
+    case "north":
+      return position.z + GATE.inset + GATE.depth / 2;
+    case "south":
+      return position.z + depth - GATE.inset - GATE.depth / 2;
+    case "west":
+      return position.x + GATE.inset + GATE.depth / 2;
+    case "east":
+      return position.x + width - GATE.inset - GATE.depth / 2;
+  }
+}
+
 function gateShapes(
   archId: string,
   folder: CityNode,
@@ -76,14 +90,9 @@ function gateShapes(
   along: number,
   gateWidth: number,
 ): { shapes: ArchShape[]; anchor: Vec3 } {
-  const { position, width, depth } = folder.dimensions;
-  const baseY = position.y + folder.dimensions.height;
+  const baseY = folder.dimensions.position.y + folder.dimensions.height;
   const horizontal = edge === "north" || edge === "south";
-  const fixed =
-    edge === "north" ? position.z + GATE.inset + GATE.depth / 2
-    : edge === "south" ? position.z + depth - GATE.inset - GATE.depth / 2
-    : edge === "west" ? position.x + GATE.inset + GATE.depth / 2
-    : position.x + width - GATE.inset - GATE.depth / 2;
+  const fixed = gateLine(folder, edge);
   const post = Math.min(GATE.post, gateWidth * 0.25);
   const at = (offset: number, y: number): Vec3 => (horizontal ? [along + offset, y, fixed] : [fixed, y, along + offset]);
   const size = (extent: number, h: number): Vec3 => (horizontal ? [extent, h, GATE.depth] : [GATE.depth, h, extent]);
@@ -209,7 +218,7 @@ export function placeArchitecture(
   hiddenIds: ReadonlySet<string> = new Set(),
 ): Placement {
   const result: Placement = { shapes: [], anchors: new Map() };
-  const gates: { arch: ArchitectureNode; file: CityNode; folder: CityNode }[] = [];
+  const gates: GateRequest[] = [];
   const byFile = new Map<string, ArchitectureNode[]>();
 
   for (const arch of city.architecture) {
@@ -225,15 +234,12 @@ export function placeArchitecture(
     }
   }
 
-  const gatePlacement = placeGates(gates);
-  result.shapes.push(...gatePlacement.shapes);
-  gatePlacement.anchors.forEach((value, key) => result.anchors.set(key, value));
-
-  for (const [fileId, items] of byFile) {
-    const placement = placeRoofItems(nodesById.get(fileId)!, items);
+  const addPlacement = (placement: Placement) => {
     result.shapes.push(...placement.shapes);
     placement.anchors.forEach((value, key) => result.anchors.set(key, value));
-  }
+  };
+  addPlacement(placeGates(gates));
+  for (const [fileId, items] of byFile) addPlacement(placeRoofItems(nodesById.get(fileId)!, items));
   return result;
 }
 

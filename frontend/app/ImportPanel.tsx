@@ -3,13 +3,12 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type DragEvent } from "react";
+import { API_URL, errorDetail } from "../src/backend";
 import { directoryFromDrop, pickDirectory, supportsDirectoryPicker } from "../src/scan/adapters";
 import { fetchCity } from "../src/city/api";
 import { useCityStore } from "../src/city/store";
-import { scanTree, type FsDirectory } from "../src/scan/scanTree";
+import { scanTree } from "../src/scan/scanTree";
 import type { ScanResult } from "../src/types/scan";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export function ImportPanel() {
   const router = useRouter();
@@ -37,11 +36,6 @@ export function ImportPanel() {
     }
   }
 
-  const scanDirectory = async (dir: FsDirectory | null, problem: string) => {
-    if (!dir) throw new Error(problem);
-    return scanTree(dir);
-  };
-
   function onPick() {
     void run(async () => {
       const dir = await pickDirectory();
@@ -52,9 +46,11 @@ export function ImportPanel() {
   function onDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     setDragging(false);
-
     const dir = directoryFromDrop(event.dataTransfer.items);
-    void run(() => scanDirectory(dir, "Please drop exactly one folder (no single files)."));
+    void run(async () => {
+      if (!dir) throw new Error("Please drop exactly one folder (no single files).");
+      return scanTree(dir);
+    });
   }
 
   function onGithub() {
@@ -64,11 +60,7 @@ export function ImportPanel() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: githubUrl }),
       });
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as { detail?: unknown } | null;
-        const detail = typeof body?.detail === "string" ? body.detail : `Error ${response.status}`;
-        throw new Error(detail);
-      }
+      if (!response.ok) throw new Error(await errorDetail(response, `Error ${response.status}`));
       return (await response.json()) as ScanResult;
     });
   }

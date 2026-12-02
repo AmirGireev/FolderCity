@@ -13,6 +13,10 @@ export function isFolderNode(node: CityNode): boolean {
   return node.type === "folder" || node.type === "empty_folder";
 }
 
+export function isFileNode(node: CityNode): boolean {
+  return node.type === "file" || node.type === "empty_file";
+}
+
 export function childrenByParent(nodes: CityNode[]): Map<string, CityNode[]> {
   const map = new Map<string, CityNode[]>();
   for (const node of nodes) {

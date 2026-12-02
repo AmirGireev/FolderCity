@@ -17,6 +17,7 @@ FILE_CALLS = {
     "fs.promises.readFile", "res.sendFile", "res.download",
 }  # fmt: skip
 HTML_PROPERTIES = {"innerHTML", "outerHTML"}
+XSS_MESSAGE = "Data from the page address or a request is written into the page as HTML (cross-site scripting)."
 
 
 def _ordered(root: Node) -> list[Node]:
@@ -42,6 +43,10 @@ def _code_only(text: str) -> str:
     return STRING_LITERAL.sub('""', TEMPLATE_LITERAL.sub(template, text))
 
 
+def _mentions_any(code: str, names: set[str]) -> bool:
+    return any(re.search(rf"\b{re.escape(name)}\b", code) for name in names)
+
+
 class _Names:
     def __init__(self) -> None:
         self.server: set[str] = set()
@@ -51,8 +56,8 @@ class _Names:
         if CLEANED.match(text):
             return False, False
         code = _code_only(text)
-        server = bool(SERVER_SOURCE.search(code)) or any(re.search(rf"\b{re.escape(name)}\b", code) for name in self.server)
-        browser = bool(BROWSER_SOURCE.search(code)) or any(re.search(rf"\b{re.escape(name)}\b", code) for name in self.browser)
+        server = bool(SERVER_SOURCE.search(code)) or _mentions_any(code, self.server)
+        browser = bool(BROWSER_SOURCE.search(code)) or _mentions_any(code, self.browser)
         return server, browser
 
     def remember(self, name: str, text: str) -> None:
@@ -86,7 +91,7 @@ def taint_hits_js(content: str, language: str) -> list[RuleHit]:
             elif left.type == "member_expression":
                 prop = left.child_by_field_name("property")
                 if prop is not None and text(prop) in HTML_PROPERTIES and any(names.kinds(text(right))):
-                    add("FC014", node, "Data from the page address or a request is written into the page as HTML (cross-site scripting).", "medium")
+                    add("FC014", node, XSS_MESSAGE, "medium")
         elif node.type == "call_expression":
             function = node.child_by_field_name("function")
             arguments = node.child_by_field_name("arguments")
@@ -103,7 +108,7 @@ def taint_hits_js(content: str, language: str) -> list[RuleHit]:
             elif name.endswith(".redirect") and first_server and not LOCAL_PATH_START.match(text(first)):
                 add("FC007", node, "The user is redirected to an address from the request. This can send people to attacker sites (open redirect).", "medium")
             elif name in ("document.write", "document.writeln") and first is not None and any(names.kinds(text(first))):
-                add("FC014", node, "Data from the page address or a request is written into the page as HTML (cross-site scripting).", "medium")
+                add("FC014", node, XSS_MESSAGE, "medium")
             elif name.endswith("insertAdjacentHTML") and len(values) > 1 and any(names.kinds(text(values[1]))):
-                add("FC014", node, "Data from the page address or a request is written into the page as HTML (cross-site scripting).", "medium")
+                add("FC014", node, XSS_MESSAGE, "medium")
     return hits

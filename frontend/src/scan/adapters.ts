@@ -1,7 +1,6 @@
 // Turns the folder picker and drag-and-drop into a folder tree.
 import type { FsDirectory, FsFile, FsNode } from "./scanTree";
 
-
 function fileNode(name: string, file: File): FsFile {
   return {
     kind: "file",
@@ -10,7 +9,6 @@ function fileNode(name: string, file: File): FsFile {
     read: async () => new Uint8Array(await file.arrayBuffer()),
   };
 }
-
 
 type PickerWindow = Window & {
   showDirectoryPicker?: (options?: { mode?: "read" }) => Promise<FileSystemDirectoryHandle>;
@@ -39,7 +37,6 @@ export function fromDirectoryHandle(handle: FileSystemDirectoryHandle): FsDirect
   };
 }
 
-
 export async function pickDirectory(win: Window = window): Promise<FsDirectory | null> {
   const picker = (win as PickerWindow).showDirectoryPicker;
   if (!picker) throw new Error("This browser cannot pick a folder directly.");
@@ -50,7 +47,6 @@ export async function pickDirectory(win: Window = window): Promise<FsDirectory |
     throw err;
   }
 }
-
 
 export function readAllEntries(dir: FileSystemDirectoryEntry): Promise<FileSystemEntry[]> {
   const reader = dir.createReader();
@@ -86,7 +82,6 @@ export function fromDirectoryEntry(dir: FileSystemDirectoryEntry): FsDirectory {
     },
   };
 }
-
 
 export function directoryFromDrop(items: DataTransferItemList): FsDirectory | null {
   const entries: FileSystemEntry[] = [];

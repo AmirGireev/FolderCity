@@ -51,6 +51,9 @@ class OpenAICompatibleLLM:
         resting = [m for m in self.models if m not in ready]
         return ready + resting
 
+    def _rest(self, model: str) -> None:
+        self._skip_until[model] = self._clock() + self._cooldown_seconds
+
     def complete(self, system: str, user: str, max_tokens: int) -> str:
         last_problem = "no model is configured"
         for model in self._order():
@@ -63,12 +66,12 @@ class OpenAICompatibleLLM:
                 text = response.choices[0].message.content or ""
             except Exception as err:
                 last_problem = type(err).__name__
-                self._skip_until[model] = self._clock() + self._cooldown_seconds
+                self._rest(model)
                 continue
             if text.strip():
                 return text
             last_problem = "empty answer"
-            self._skip_until[model] = self._clock() + self._cooldown_seconds
+            self._rest(model)
         raise LlmError(f"The language model request failed ({last_problem}).")
 
 
