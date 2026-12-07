@@ -15,6 +15,7 @@ WINDOW_LINES = 50
 MAX_WINDOWS = 4
 MAX_CHUNK_CHARS = 4000
 MAX_CHUNKS = 3000
+MAX_EMBEDDING_CHARS = 800
 INDEX_VERSION = "problems-1"
 
 
@@ -32,7 +33,7 @@ class Chunk:
 
     def embedding_text(self) -> str:
         head = f"{self.file_path} {self.symbol}" if self.symbol else self.file_path
-        return f"{head}\n{self.content}"
+        return f"{head}\n{self.content}"[:MAX_EMBEDDING_CHARS]
 
 
 def repo_digest(files: list[ScanFile]) -> str:

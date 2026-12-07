@@ -4,6 +4,7 @@ import pytest
 from app.ai.chunking import (
     HEADER_LINES,
     MAX_CLASS_LINES,
+    MAX_EMBEDDING_CHARS,
     MAX_FUNCTION_LINES,
     MAX_WINDOWS,
     WINDOW_LINES,
@@ -79,6 +80,13 @@ def test_embedding_text_starts_with_path_and_symbol():
     chunk = Chunk("src/a.py", 1, 2, "work", "def work(): ...")
     assert chunk.embedding_text() == "src/a.py work\ndef work(): ..."
     assert Chunk("a.txt", 1, 1, None, "hi").embedding_text() == "a.txt\nhi"
+
+
+def test_embedding_text_is_cut_to_save_memory_but_the_chunk_keeps_its_full_code():
+    chunk = Chunk("a.py", 1, 200, "big", "x = 1\n" * 500)
+    assert len(chunk.embedding_text()) == MAX_EMBEDDING_CHARS
+    assert chunk.embedding_text().startswith("a.py big\nx = 1")
+    assert len(chunk.content) == 3000
 
 
 def test_repo_hash_changes_with_content_paths_and_model():

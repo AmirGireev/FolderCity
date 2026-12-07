@@ -9,7 +9,7 @@ from typing import Optional, Protocol
 
 DEFAULT_MODEL = "BAAI/bge-small-en-v1.5"
 DEFAULT_DIMENSION = 384
-BATCH_SIZE = 8
+BATCH_SIZE = 4
 MODEL_THREADS = 1
 
 
