@@ -77,6 +77,7 @@ def _count_lines(content: Optional[str]) -> int:
     return content.count("\n") + (0 if content.endswith("\n") else 1)
 
 
+# Build folder tree
 def _build_tree(scan: ScanResult) -> _Entry:
     if len(scan.directories) + len(scan.files) > MAX_ENTRIES:
         raise LayoutError("too many entries")
@@ -109,6 +110,7 @@ def _build_tree(scan: ScanResult) -> _Entry:
     return root
 
 
+# Compute areas
 def _measure(entry: _Entry) -> None:
     if entry.file is not None:
         entry.file_count = 1
@@ -147,6 +149,7 @@ def _metrics(entry: _Entry) -> Metrics:
     )
 
 
+# Place nodes recursively
 def _place(entry: _Entry, rect: Rect, base_y: float, parent_id: Optional[str], out: list[Node]) -> None:
     node_id = ROOT_ID if parent_id is None else entry.path
     out.append(
@@ -173,6 +176,7 @@ def _place(entry: _Entry, rect: Rect, base_y: float, parent_id: Optional[str], o
         _place(child, _shrink(tile, (GAP if child.is_file else FOLDER_GAP) / 2), base_y + entry.height, node_id, out)
 
 
+# Public entry point
 def build_city(scan: ScanResult) -> CityModel:
     root = _build_tree(scan)
     _measure(root)

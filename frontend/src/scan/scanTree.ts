@@ -26,6 +26,7 @@ export interface FsDirectory {
 
 export type FsNode = FsFile | FsDirectory;
 
+// Null for binary
 export function decodeText(data: Uint8Array): string | null {
   const head = data.length > 8000 ? data.subarray(0, 8000) : data;
   if (head.includes(0)) return null;
@@ -76,6 +77,7 @@ export async function scanTree(
   let truncated = false;
   let stop = false;
 
+  // Returns true if files found
   async function walk(dir: FsDirectory, rel: string, depth: number): Promise<boolean> {
     let hasFile = false;
     let entries: FsNode[];

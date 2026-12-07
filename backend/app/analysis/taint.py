@@ -33,6 +33,7 @@ class _Scan:
     def text(self, node: Node) -> str:
         return text_of(node, self.source)
 
+    # Tracks request data
     def is_tainted(self, node: Optional[Node]) -> bool:
         if node is None:
             return False
@@ -100,6 +101,7 @@ class _Scan:
     def add(self, rule: str, node: Node, message: str, severity: str) -> None:
         self.hits.append(RuleHit(rule, node.start_point[0] + 1, message, severity))
 
+    # Dangerous call sinks
     def check_call(self, node: Node) -> None:
         function = node.child_by_field_name("function")
         if function is None:
@@ -168,6 +170,7 @@ class _Scan:
                 self.add("FC010", node, "Request data is put into HTML without escaping (cross-site scripting).", "medium")
 
 
+# Scan each function
 def taint_hits(content: str) -> list[RuleHit]:
     root, source = parse("python", content)
     hits: list[RuleHit] = []

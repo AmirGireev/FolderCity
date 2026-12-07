@@ -28,6 +28,7 @@ def analyze(scan: ScanResult, with_findings: bool = True) -> Analysis:
         if file.content is not None and language_of(file.path) is not None:
             symbols.extend(extract_symbols(file.path, file.content))
 
+    # Import graph metrics
     graph = build_import_graph(scan.files)
     radius = blast_radius(graph)
     metrics: dict[str, dict[str, int]] = {

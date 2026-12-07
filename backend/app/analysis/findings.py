@@ -59,6 +59,7 @@ def _with_severity(finding: Finding, severity: str) -> Finding:
     return finding.model_copy(update={"severity": severity})
 
 
+# Reduce false positives
 def adjust_finding(finding: Finding, line_text: str, file_text: str = "") -> Optional[Finding]:
     if finding.rule in ("S602", "S604", "S605") and "possible injection" in finding.message and COMMAND_LINE_TOOL.search(file_text):
         return _with_severity(finding, "medium")
@@ -110,6 +111,7 @@ def _clean(message: str) -> str:
     return " ".join(message.split())[:MAX_MESSAGE_CHARS]
 
 
+# Run linter safely
 def run_ruff(python_files: dict[str, str]) -> list[Finding]:
     if not python_files:
         return []
@@ -151,6 +153,7 @@ def run_ruff(python_files: dict[str, str]) -> list[Finding]:
     return findings
 
 
+# Merge Ruff and rules
 def find_findings(files: dict[str, str], use_ruff: bool = True) -> list[Finding]:
     python_files = {p: c for p, c in files.items() if language_of(p) == "python"}
     ruff: list[Finding] = []

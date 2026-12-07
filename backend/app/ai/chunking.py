@@ -15,6 +15,7 @@ WINDOW_LINES = 50
 MAX_WINDOWS = 4
 MAX_CHUNK_CHARS = 4000
 MAX_CHUNKS = 3000
+INDEX_VERSION = "problems-1"
 
 
 @dataclass(frozen=True)
@@ -43,7 +44,7 @@ def repo_digest(files: list[ScanFile]) -> str:
 
 
 def repo_hash(files: list[ScanFile], model_name: str) -> str:
-    return hashlib.sha256(f"{repo_digest(files)}|{model_name}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"{repo_digest(files)}|{model_name}|{INDEX_VERSION}".encode("utf-8")).hexdigest()
 
 
 def line_counts(files: list[ScanFile]) -> dict[str, int]:

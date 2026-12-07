@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional, Protocol
 
-from ..models import ArchitectureNode
+from ..models import ArchitectureNode, Finding
 from .chunking import Chunk
 from .embeddings import cosine
 
@@ -18,6 +18,8 @@ class RepoInfo:
     root_name: str
     files: dict[str, int]
     architecture: list[ArchitectureNode]
+    findings: list[Finding] = field(default_factory=list)
+    sizes: dict[str, int] = field(default_factory=dict)
 
 
 class ChunkStore(Protocol):
@@ -97,11 +99,14 @@ class PgStore:
                 "repo_hash text PRIMARY KEY, root_name text NOT NULL, "
                 "architecture jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now())"
             )
+            conn.execute("ALTER TABLE repos ADD COLUMN IF NOT EXISTS findings jsonb NOT NULL DEFAULT '[]'::jsonb")
             conn.execute(
                 "CREATE TABLE IF NOT EXISTS repo_files ("
                 "repo_hash text NOT NULL REFERENCES repos(repo_hash) ON DELETE CASCADE, "
                 "file_path text NOT NULL, line_count integer NOT NULL, PRIMARY KEY (repo_hash, file_path))"
             )
+            conn.execute("ALTER TABLE repo_files ALTER COLUMN line_count DROP NOT NULL")
+            conn.execute("ALTER TABLE repo_files ADD COLUMN IF NOT EXISTS size_bytes bigint")
             conn.execute(
                 f"CREATE TABLE IF NOT EXISTS chunks ("
                 f"id bigserial PRIMARY KEY, "
@@ -123,13 +128,18 @@ class PgStore:
         with self._connect() as conn:
             conn.execute("DELETE FROM repos WHERE repo_hash = %s", (repo_hash,))
             conn.execute(
-                "INSERT INTO repos (repo_hash, root_name, architecture) VALUES (%s, %s, %s::jsonb)",
-                (repo_hash, info.root_name, json.dumps([a.model_dump(mode="json") for a in info.architecture])),
+                "INSERT INTO repos (repo_hash, root_name, architecture, findings) VALUES (%s, %s, %s::jsonb, %s::jsonb)",
+                (
+                    repo_hash,
+                    info.root_name,
+                    json.dumps([a.model_dump(mode="json") for a in info.architecture]),
+                    json.dumps([f.model_dump(mode="json") for f in info.findings]),
+                ),
             )
             with conn.cursor() as cur:
                 cur.executemany(
-                    "INSERT INTO repo_files (repo_hash, file_path, line_count) VALUES (%s, %s, %s)",
-                    [(repo_hash, path, count) for path, count in info.files.items()],
+                    "INSERT INTO repo_files (repo_hash, file_path, line_count, size_bytes) VALUES (%s, %s, %s, %s)",
+                    [(repo_hash, path, info.files.get(path), info.sizes.get(path)) for path in sorted(set(info.files) | set(info.sizes))],
                 )
                 rows = []
                 for index, chunk in enumerate(chunks):
@@ -145,18 +155,21 @@ class PgStore:
         self.ensure_schema()
         with self._connect() as conn:
             repo = conn.execute(
-                "SELECT root_name, architecture FROM repos WHERE repo_hash = %s", (repo_hash,)
+                "SELECT root_name, architecture, findings FROM repos WHERE repo_hash = %s", (repo_hash,)
             ).fetchone()
             if repo is None:
                 return None
             files = conn.execute(
-                "SELECT file_path, line_count FROM repo_files WHERE repo_hash = %s", (repo_hash,)
+                "SELECT file_path, line_count, size_bytes FROM repo_files WHERE repo_hash = %s", (repo_hash,)
             ).fetchall()
         architecture = repo[1] if isinstance(repo[1], list) else json.loads(repo[1])
+        findings = repo[2] if isinstance(repo[2], list) else json.loads(repo[2])
         return RepoInfo(
             root_name=repo[0],
-            files={path: count for path, count in files},
+            files={path: count for path, count, _ in files if count is not None},
+            sizes={path: size for path, _, size in files if size is not None},
             architecture=[ArchitectureNode.model_validate(item) for item in architecture],
+            findings=[Finding.model_validate(item) for item in findings],
         )
 
     def chunks(self, repo_hash: str) -> list[Chunk]:

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Optional
 
-from ..models import ArchitectureNode, Symbol
+from ..models import ArchitectureNode, Finding, Symbol
 from ..scan.model import ScanFile
 from .assistant import Answer, Assistant
 from .chunking import Chunk, build_chunks, line_counts, repo_hash
@@ -52,6 +52,7 @@ class AssistantService:
         files: list[ScanFile],
         symbols: list[Symbol],
         architecture: list[ArchitectureNode],
+        findings: Optional[list[Finding]] = None,
     ) -> IndexResult:
         chunks = build_chunks(files, symbols)
         embeddings: Optional[list[list[float]]] = None
@@ -64,7 +65,13 @@ class AssistantService:
             key = repo_hash(files, KEYWORD_ONLY_MODEL)
             if self.store.has_repo(key):
                 return IndexResult(key, len(chunks), True, "keyword")
-        info = RepoInfo(root_name=root_name, files=line_counts(files), architecture=architecture)
+        info = RepoInfo(
+            root_name=root_name,
+            files=line_counts(files),
+            architecture=architecture,
+            findings=findings or [],
+            sizes={f.path: f.size for f in files},
+        )
         self.store.save_repo(key, info, chunks, embeddings)
         return IndexResult(key, len(chunks), False, "hybrid" if embeddings is not None else "keyword")
 

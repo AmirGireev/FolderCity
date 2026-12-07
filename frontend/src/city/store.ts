@@ -81,6 +81,7 @@ export const useCityStore = create<CityState>((set, get) => ({
   layers: defaultLayers(),
   cameraRequest: null,
 
+  // Reset all state
   setCity: (city, contents, scan) =>
     set((state) => ({
       city,
@@ -107,6 +108,7 @@ export const useCityStore = create<CityState>((set, get) => ({
     set((state) => {
       const node = id === null ? undefined : state.nodesById.get(id);
       if (id === null || !node) return { selectedId: null, selectedArchId: null, highlight: null };
+      // Auto-expand parents
       const ancestors = ancestorIds(id, state.nodesById);
       const keep = new Set([id, ...ancestors]);
       const expanded = new Set(state.expandedIds);
@@ -131,6 +133,7 @@ export const useCityStore = create<CityState>((set, get) => ({
       };
     }),
 
+  // Jump to code
   selectArch: (id) => {
     const item = id === null ? undefined : get().archById.get(id);
     if (!item) {
@@ -163,6 +166,7 @@ export const useCityStore = create<CityState>((set, get) => ({
       return { expandedIds: next, autoExpandedIds: auto };
     }),
 
+  // Normalize line range
   highlightLines: (fileId, startLine, endLine) => {
     const node = get().nodesById.get(fileId);
     if (!node || !isFileNode(node)) return;

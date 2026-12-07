@@ -44,11 +44,13 @@ def scan_directory(
         except OSError:
             return []
 
+    # Returns true if files found
     def walk(directory: Path, rel: str, depth: int) -> bool:
         has_file = False
         for entry in list_entries(directory):
             if state["stop"]:
                 break
+            # Skip symlinks
             if entry.is_symlink():
                 continue
             child_rel = f"{rel}/{entry.name}" if rel else entry.name

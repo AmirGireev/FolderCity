@@ -1,4 +1,4 @@
-// Shows the code of the selected file with syntax colors, a function list and line highlighting.
+// Shows the code of the selected file with syntax colors, a function list, line highlighting and marked problem lines.
 "use client";
 
 import { basicSetup } from "codemirror";
@@ -7,7 +7,7 @@ import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { scrollTopToCenter } from "../../src/city/scroll";
-import { clampRange, highlightField, languageExtension, languageNameFor, setHighlight } from "../../src/city/codeHighlight";
+import { clampRange, highlightField, languageExtension, languageNameFor, problemExtension, setHighlight } from "../../src/city/codeHighlight";
 import { useCityStore } from "../../src/city/store";
 import { isFileNode } from "../../src/city/tree";
 
@@ -15,6 +15,11 @@ function CodeEditor({ path, content }: { path: string; content: string }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const highlight = useCityStore((state) => (state.highlight?.fileId === path ? state.highlight : null));
+  const findings = useCityStore((state) => state.city?.findings);
+  const problems = useMemo(
+    () => (findings ?? []).filter((finding) => finding.fileId === path).map(({ line, severity }) => ({ line, severity })),
+    [findings, path],
+  );
 
   useEffect(() => {
     if (!host.current) return;
@@ -27,6 +32,7 @@ function CodeEditor({ path, content }: { path: string; content: string }) {
           oneDark,
           languageExtension(path),
           highlightField,
+          problemExtension(content, problems),
           EditorState.readOnly.of(true),
           EditorView.editable.of(false),
         ],
@@ -37,7 +43,7 @@ function CodeEditor({ path, content }: { path: string; content: string }) {
       editor.destroy();
       view.current = null;
     };
-  }, [path, content]);
+  }, [path, content, problems]);
 
   useEffect(() => {
     const editor = view.current;
@@ -50,7 +56,7 @@ function CodeEditor({ path, content }: { path: string; content: string }) {
       editor.scrollDOM.scrollTop = scrollTopToCenter(editor.scrollDOM.clientHeight, block.top, block.height);
     });
     return () => cancelAnimationFrame(frame);
-  }, [highlight, path, content]);
+  }, [highlight, path, content, problems]);
 
   return <div className="code-editor" ref={host} data-testid="code-editor" />;
 }

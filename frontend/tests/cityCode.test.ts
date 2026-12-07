@@ -7,6 +7,7 @@ import {
   languageNameFor,
   languageExtension,
   lineDecorations,
+  problemDecorations,
   setHighlight,
 } from "../src/city/codeHighlight";
 import { buildRelations } from "../src/city/relations";
@@ -26,6 +27,26 @@ function highlightedLines(state: EditorState): number[] {
 
 beforeEach(() => {
   useCityStore.getState().setCity(null);
+});
+
+describe("problem lines", () => {
+  it("marks each problem line once with its worst severity and ignores lines outside the file", () => {
+    const doc = Text.of(["a", "b", "c"]);
+    const found: [number, string][] = [];
+    problemDecorations(doc, [
+      { line: 3, severity: "low" },
+      { line: 2, severity: "medium" },
+      { line: 2, severity: "high" },
+      { line: 9, severity: "high" },
+      { line: 0, severity: "high" },
+    ]).between(0, doc.length, (from, _to, value) => {
+      found.push([doc.lineAt(from).number, value.spec.class]);
+    });
+    expect(found).toEqual([
+      [2, "cm-problem-line cm-problem-high"],
+      [3, "cm-problem-line cm-problem-low"],
+    ]);
+  });
 });
 
 describe("import relations", () => {

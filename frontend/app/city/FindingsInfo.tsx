@@ -1,4 +1,4 @@
-// Inspector section with the lint and rule findings of a file and a jump to the flagged line.
+// Inspector section with the possible problems of a file and a jump to the flagged line.
 "use client";
 
 import { useMemo } from "react";
@@ -15,12 +15,12 @@ export function FindingsInfo({ fileId }: { fileId: string }) {
 
   return (
     <details className="findings-info" data-testid="findings-info">
-      <summary>Lint and rule findings ({findings.length})</summary>
+      <summary>Problems ({findings.length})</summary>
       {findings.length === 0 ? (
         <p className="none">None</p>
       ) : (
         <>
-          <p className="note">Hints from a linter and simple rules, not proven bugs.</p>
+          <p className="note">Possible problems, not proven bugs.</p>
           {thirdParty && <p className="note">This looks like third-party or minified code, so it is not marked red.</p>}
           <ul>
             {findings.map((finding) => (

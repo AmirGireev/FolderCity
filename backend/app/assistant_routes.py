@@ -32,8 +32,8 @@ def index_repo(
     enforce(service.index_limiter, request)
     if len(scan.files) > MAX_FILES or sum(len(f.content or "") for f in scan.files) > MAX_INDEX_BYTES:
         raise HTTPException(status_code=413, detail="The repo is too large to index.")
-    analysis = analyze(scan, with_findings=False)
-    result = service.index(scan.rootName, scan.files, analysis.symbols, analysis.architecture)
+    analysis = analyze(scan)
+    result = service.index(scan.rootName, scan.files, analysis.symbols, analysis.architecture, analysis.findings)
     return {
         "repoHash": result.repo_hash,
         "chunks": result.chunks,

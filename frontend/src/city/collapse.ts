@@ -31,6 +31,7 @@ interface Stats {
   extensions: Map<string, number>;
 }
 
+// Precompute folder stats
 export function buildCollapseIndex(city: CityModel): CollapseIndex {
   const children = childrenByParent(city.nodes);
   const info = new Map<string, CollapseInfo>();
@@ -83,6 +84,7 @@ export function distanceToNode(point: Vec3, node: CityNode): number {
   return Math.hypot(dx, dy, dz);
 }
 
+// Collapse far folders
 export function computeCollapsed(
   index: CollapseIndex,
   camera: Vec3,
@@ -99,6 +101,7 @@ export function computeCollapsed(
         const factor = info.sparse ? SPARSE_DISTANCE_FACTOR : COLLAPSE_DISTANCE_FACTOR;
         const limit = factor * info.size;
         const distance = distanceToNode(camera, child);
+        // Avoid flicker
         const shouldCollapse = previous.has(child.id)
           ? distance > limit * (1 - HYSTERESIS)
           : distance > limit * (1 + HYSTERESIS);

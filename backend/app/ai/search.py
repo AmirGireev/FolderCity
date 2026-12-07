@@ -38,6 +38,7 @@ def _doc_tokens(chunk: Chunk, arch_labels: list[str]) -> list[str]:
     return tokens
 
 
+# BM25 ranking
 def keyword_search(
     chunks: list[Chunk], question: str, architecture: Optional[list[ArchitectureNode]] = None, limit: int = CANDIDATES
 ) -> list[Chunk]:
@@ -72,6 +73,7 @@ def keyword_search(
     return [chunks[index] for _, index in scored[:limit]]
 
 
+# Merge rankings
 def reciprocal_rank_fusion(rankings: list[list[Chunk]], k: int = RRF_K) -> list[Chunk]:
     scores: dict[tuple[str, int, int], float] = {}
     chunks: dict[tuple[str, int, int], Chunk] = {}
@@ -97,5 +99,6 @@ def hybrid_search(
             vector = embedder.embed([question])[0]
             rankings.append(store.vector_search(repo_hash, vector, CANDIDATES))
         except Exception:
+            # Keyword fallback
             pass
     return reciprocal_rank_fusion(rankings)[:limit]

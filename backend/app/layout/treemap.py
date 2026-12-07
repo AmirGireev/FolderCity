@@ -12,6 +12,7 @@ class Rect:
     h: float
 
 
+# Worst aspect ratio
 def _worst(total: float, biggest: float, smallest: float, side: float) -> float:
     total_sq = total * total
     side_sq = side * side
@@ -40,6 +41,7 @@ def squarify(weights: list[float], rect: Rect) -> list[Rect]:
             new_total = total + areas[j]
             new_big = max(biggest, areas[j])
             new_small = min(smallest, areas[j])
+            # Stop when row worsens
             if _worst(new_total, new_big, new_small, side) > _worst(total, biggest, smallest, side):
                 break
             total, biggest, smallest = new_total, new_big, new_small

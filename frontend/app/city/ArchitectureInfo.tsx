@@ -54,9 +54,9 @@ export function ArchitectureInfo({ fileId, extended }: { fileId: string; extende
           </p>
           {selected.kind === "api" && (
             <>
-              <h4>Presumed data path ({paths.length})</h4>
-              <p className="note">Presumed: found through imports, not through real calls.</p>
-              {!showPaths && <p className="note">Turn on “Data paths (presumed)” in the layers to see the arcs in the city.</p>}
+              <h4>Data path ({paths.length})</h4>
+              <p className="note">Found through imports, not through real calls.</p>
+              {!showPaths && <p className="note">Turn on “Data paths” in the layers to see the arcs in the city.</p>}
               {paths.length === 0 ? (
                 <p className="note">No path to a database found.</p>
               ) : (

@@ -832,6 +832,21 @@ input[type="checkbox"] {
   background: rgba(250, 204, 21, 0.22) !important;
 }
 
+.cm-problem-line {
+  background: rgba(239, 68, 68, 0.16);
+  box-shadow: inset 3px 0 0 #ef4444;
+}
+
+.cm-problem-line.cm-problem-high {
+  background: rgba(220, 38, 38, 0.26);
+  box-shadow: inset 3px 0 0 #dc2626;
+}
+
+.cm-problem-line.cm-problem-low {
+  background: rgba(248, 113, 113, 0.12);
+  box-shadow: inset 3px 0 0 #f87171;
+}
+
 .code-empty {
   padding: 1rem;
   color: var(--muted);

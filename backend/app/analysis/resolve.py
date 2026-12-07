@@ -62,6 +62,7 @@ class Resolver:
                     index.setdefault(dotted, []).append(path)
         return index
 
+    # Dispatch by language
     def resolve(self, importer: str, ref: ImportRef) -> list[str]:
         language = language_of(importer)
         if language == "python":
@@ -123,6 +124,7 @@ class Resolver:
                 return candidate
         return None
 
+    # Try extension variants
     def _javascript_lookup(self, target: str) -> Optional[str]:
         target = posixpath.normpath(target)
         if target.startswith(".."):

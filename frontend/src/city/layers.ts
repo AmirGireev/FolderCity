@@ -45,7 +45,7 @@ export const LAYER_DEFINITIONS: readonly LayerDefinition[] = [
   { key: "servers", label: "Servers and containers", group: "analysis", defaultOn: false, isAvailable: always, hasData: hasArchitecture("server") },
   {
     key: "dataPaths",
-    label: "Data paths (presumed)",
+    label: "Data paths",
     group: "analysis",
     defaultOn: false,
     isAvailable: always,
@@ -53,7 +53,7 @@ export const LAYER_DEFINITIONS: readonly LayerDefinition[] = [
   },
   {
     key: "errors",
-    label: "Findings (lint and rules)",
+    label: "Problems",
     group: "analysis",
     defaultOn: false,
     isAvailable: always,

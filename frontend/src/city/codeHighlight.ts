@@ -1,4 +1,4 @@
-// CodeMirror extension that marks a range of lines, plus helpers for ranges and languages.
+// CodeMirror extensions that mark a range of lines and the problem lines, plus helpers for ranges and languages.
 import { javascript } from "@codemirror/lang-javascript";
 import { python } from "@codemirror/lang-python";
 import { json } from "@codemirror/lang-json";
@@ -9,8 +9,10 @@ import { java } from "@codemirror/lang-java";
 import { cpp } from "@codemirror/lang-cpp";
 import { StreamLanguage } from "@codemirror/language";
 import { csharp } from "@codemirror/legacy-modes/mode/clike";
-import { StateEffect, StateField, type Extension, type Text } from "@codemirror/state";
+import { StateEffect, StateField, Text, type Extension } from "@codemirror/state";
 import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
+import type { Severity } from "../types/cityModel";
+import { worseOf } from "./findings";
 
 export interface LineRange {
   startLine: number;
@@ -34,6 +36,27 @@ export function lineDecorations(doc: Text, range: LineRange): DecorationSet {
   const ranges = [];
   for (let line = clamped.startLine; line <= clamped.endLine; line++) ranges.push(mark.range(doc.line(line).from));
   return Decoration.set(ranges);
+}
+
+export interface ProblemLine {
+  line: number;
+  severity: Severity;
+}
+
+export function problemDecorations(doc: Text, problems: ProblemLine[]): DecorationSet {
+  const worst = new Map<number, Severity>();
+  for (const { line, severity } of problems) {
+    if (!Number.isInteger(line) || line < 1 || line > doc.lines) continue;
+    worst.set(line, worseOf(worst.get(line) ?? null, severity)!);
+  }
+  const ranges = [...worst.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([line, severity]) => Decoration.line({ class: `cm-problem-line cm-problem-${severity}` }).range(doc.line(line).from));
+  return Decoration.set(ranges);
+}
+
+export function problemExtension(content: string, problems: ProblemLine[]): Extension {
+  return EditorView.decorations.of(problemDecorations(Text.of(content.split("\n")), problems));
 }
 
 export const highlightField = StateField.define<DecorationSet>({

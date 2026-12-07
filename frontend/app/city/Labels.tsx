@@ -1,4 +1,4 @@
-// Shows folder names: open folders only when near, collapsed blocks from further away, and never two labels on top of each other.
+// Shows folder names at the front edge of their platform when near, collapsed blocks from further away, and never two labels on top of each other.
 "use client";
 
 import { Html } from "@react-three/drei";
@@ -31,8 +31,9 @@ interface Placed {
 const same = (a: Placed[], b: Placed[]) => a.length === b.length && a.every((item, i) => item.node === b[i].node);
 
 function folderPosition(node: CityNode): [number, number, number] {
-  const [x, , z] = nodeCenter(node);
-  return [x, node.dimensions.position.y + 2, z];
+  const [x] = nodeCenter(node);
+  const { position, height, depth } = node.dimensions;
+  return [x, position.y + height + 0.3, position.z + depth];
 }
 
 function clusterPosition(node: CityNode): [number, number, number] {

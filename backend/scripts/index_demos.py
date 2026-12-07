@@ -20,7 +20,7 @@ def main() -> int:
     for entry in json.loads((DEMOS / "index.json").read_text(encoding="utf-8")):
         scan = ScanResult.model_validate_json((DEMOS / f"{entry['id']}.scan.json").read_text(encoding="utf-8"))
         city = CityModel.model_validate_json((DEMOS / f"{entry['id']}.city.json").read_text(encoding="utf-8"))
-        result = service.index(scan.rootName, scan.files, city.symbols, city.architecture)
+        result = service.index(scan.rootName, scan.files, city.symbols, city.architecture, city.findings)
         state = "already stored" if result.cached else "stored"
         print(f"{entry['id']}: {result.chunks} chunks, {state}, search mode {result.search_mode}")
     return 0

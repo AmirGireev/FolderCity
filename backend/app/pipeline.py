@@ -8,6 +8,7 @@ from .scan.model import ScanResult
 def build_full_city(scan: ScanResult) -> CityModel:
     city = build_city(scan)
     analysis = analyze(scan)
+    # Merge file metrics
     nodes = []
     for node in city.nodes:
         extra = analysis.file_metrics.get(node.id) if node.type in ("file", "empty_file") else None
