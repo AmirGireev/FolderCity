@@ -3,7 +3,7 @@
 
 import { Canvas } from "@react-three/fiber";
 import { Grid, Stats } from "@react-three/drei";
-import { useCallback, useMemo } from "react";
+import { Suspense, useCallback, useMemo } from "react";
 import { clusterNode, hiddenIds } from "../../src/city/collapse";
 import { colorForExtension, platformColor } from "../../src/city/colors";
 import { markedFindings, severityByFile, severityUnder, SEVERITY_COLOR } from "../../src/city/findings";
@@ -129,7 +129,9 @@ export default function CityScene({ showStats }: { showStats: boolean }) {
         </>
       )}
       <ArchitectureLayer hidden={scene.hidden} />
-      <FolderNames folders={scene.openFolders} />
+      <Suspense fallback={null}>
+        <FolderNames folders={scene.openFolders} />
+      </Suspense>
       <Labels clusters={scene.clusters} />
       {showStats && <Stats />}
     </Canvas>
