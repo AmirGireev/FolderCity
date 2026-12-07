@@ -26,7 +26,11 @@ async def _read_json(request: Request) -> Any:
 def _parse_scan(data: Any) -> ScanResult:
     if isinstance(data, dict) and set(data) == {"encoded"} and isinstance(data["encoded"], str):
         try:
-            data = json.loads(base64.b64decode(data["encoded"], validate=True).decode("utf-8"))
+            decoded = base64.b64decode(data.pop("encoded"), validate=True)
+            text = decoded.decode("utf-8")
+            del decoded
+            data = json.loads(text)
+            del text
         except (binascii.Error, ValueError, UnicodeDecodeError) as err:
             raise HTTPException(status_code=422, detail="The encoded scan could not be read.") from err
     try:

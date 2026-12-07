@@ -9,7 +9,8 @@ from typing import Optional, Protocol
 
 DEFAULT_MODEL = "BAAI/bge-small-en-v1.5"
 DEFAULT_DIMENSION = 384
-BATCH_SIZE = 32
+BATCH_SIZE = 8
+MODEL_THREADS = 1
 
 
 class Embedder(Protocol):
@@ -52,7 +53,7 @@ class FastEmbedder:
         if self._model is None:
             from fastembed import TextEmbedding
 
-            self._model = TextEmbedding(self.model_name)
+            self._model = TextEmbedding(self.model_name, threads=MODEL_THREADS)
         return self._model
 
     def embed(self, texts: list[str]) -> list[list[float]]:

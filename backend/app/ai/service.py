@@ -15,7 +15,7 @@ from .llm import LLM, default_llm
 from .store import ChunkStore, RepoInfo, default_store
 
 KEYWORD_ONLY_MODEL = "keyword-only"
-EMBED_BATCH = 64
+EMBED_BATCH = 16
 
 
 @dataclass(frozen=True)
