@@ -1,4 +1,4 @@
-// Shows folder names at the front edge of their platform when near, collapsed blocks from further away, and never two labels on top of each other.
+// Shows the names of collapsed folder blocks as labels above them, never two labels on top of each other.
 "use client";
 
 import { Html } from "@react-three/drei";
@@ -18,23 +18,15 @@ const LABEL_CHAR_PX = 7;
 const LABEL_PADDING_PX = 20;
 
 interface Props {
-  folders: CityNode[];
   clusters: CityNode[];
 }
 
 interface Placed {
   node: CityNode;
   position: [number, number, number];
-  cluster: boolean;
 }
 
 const same = (a: Placed[], b: Placed[]) => a.length === b.length && a.every((item, i) => item.node === b[i].node);
-
-function folderPosition(node: CityNode): [number, number, number] {
-  const [x] = nodeCenter(node);
-  const { position, height, depth } = node.dimensions;
-  return [x, position.y + height + 0.3, position.z + depth];
-}
 
 function clusterPosition(node: CityNode): [number, number, number] {
   const [x, , z] = nodeCenter(node);
@@ -42,7 +34,7 @@ function clusterPosition(node: CityNode): [number, number, number] {
   return [x, position.y + height + 1.5, z];
 }
 
-export function Labels({ folders, clusters }: Props) {
+export function Labels({ clusters }: Props) {
   const [visible, setVisible] = useState<Placed[]>([]);
   const lastUpdate = useRef(-1);
   const projected = useRef(new Vector3());
@@ -51,14 +43,9 @@ export function Labels({ folders, clusters }: Props) {
     if (state.clock.elapsedTime - lastUpdate.current < UPDATE_SECONDS) return;
     lastUpdate.current = state.clock.elapsedTime;
     const { x, y, z } = state.camera.position;
-    const candidates: Placed[] = [
-      ...nearbyFolderLabels(folders, [x, y, z]).map((node) => ({ node, position: folderPosition(node), cluster: false })),
-      ...nearbyFolderLabels(clusters, [x, y, z], CLUSTER_LABEL_DISTANCE, CLUSTER_LABEL_COUNT).map((node) => ({
-        node,
-        position: clusterPosition(node),
-        cluster: true,
-      })),
-    ];
+    const candidates: Placed[] = nearbyFolderLabels(clusters, [x, y, z], CLUSTER_LABEL_DISTANCE, CLUSTER_LABEL_COUNT).map(
+      (node) => ({ node, position: clusterPosition(node) }),
+    );
     const boxes = candidates.map((candidate): LabelBox | null => {
       projected.current.set(...candidate.position).project(state.camera);
       if (projected.current.z > 1) return null;
@@ -76,9 +63,9 @@ export function Labels({ folders, clusters }: Props) {
 
   return (
     <>
-      {visible.map(({ node, position, cluster }) => (
+      {visible.map(({ node, position }) => (
         <Html key={node.id} position={position} center style={{ pointerEvents: "none" }}>
-          <span className={cluster ? "city-label cluster" : "city-label"}>{node.name}</span>
+          <span className="city-label cluster">{node.name}</span>
         </Html>
       ))}
     </>

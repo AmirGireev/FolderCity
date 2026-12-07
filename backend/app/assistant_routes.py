@@ -6,9 +6,10 @@ from .ai import AssistantError, AssistantService, get_service
 from .ai.assistant import MAX_QUESTION_CHARS
 from .analysis import analyze
 from .http_limits import enforce
+from .models import Finding
 from .scan.model import ScanResult
 from .scan.rules import MAX_FILES
-from .scan_body import read_scan
+from .scan_body import read_scan_with_findings
 
 MAX_INDEX_BYTES = 40_000_000
 
@@ -27,13 +28,16 @@ def assistant_status(service: AssistantService = Depends(get_service)) -> dict[s
 
 @router.post("/index")
 def index_repo(
-    request: Request, scan: ScanResult = Depends(read_scan), service: AssistantService = Depends(get_service)
+    request: Request,
+    body: tuple[ScanResult, list[Finding]] = Depends(read_scan_with_findings),
+    service: AssistantService = Depends(get_service),
 ) -> dict[str, object]:
+    scan, findings = body
     enforce(service.index_limiter, request)
     if len(scan.files) > MAX_FILES or sum(len(f.content or "") for f in scan.files) > MAX_INDEX_BYTES:
         raise HTTPException(status_code=413, detail="The repo is too large to index.")
-    analysis = analyze(scan)
-    result = service.index(scan.rootName, scan.files, analysis.symbols, analysis.architecture, analysis.findings)
+    analysis = analyze(scan, with_findings=False)
+    result = service.index(scan.rootName, scan.files, analysis.symbols, analysis.architecture, findings)
     return {
         "repoHash": result.repo_hash,
         "chunks": result.chunks,

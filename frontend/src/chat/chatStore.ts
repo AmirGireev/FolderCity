@@ -39,7 +39,7 @@ export const useChatStore = create<ChatState>((set, get) => {
     const scan = useCityStore.getState().scan;
     if (!scan) throw new Error("There is no scan data to search in. Scan the folder again.");
     set({ busy: "indexing" });
-    const result = await indexRepo(scan);
+    const result = await indexRepo(scan, useCityStore.getState().city?.findings);
     set({ repoHash: result.repoHash });
     return result.repoHash;
   }

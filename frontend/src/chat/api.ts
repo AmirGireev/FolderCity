@@ -1,6 +1,7 @@
 // Talks to the backend: indexes a repo once and asks questions about it.
 import { API_URL, errorDetail } from "../backend";
 import { encodeScan } from "../scan/encode";
+import type { Finding } from "../types/cityModel";
 import type { ScanResult } from "../types/scan";
 
 export interface Reference {
@@ -46,8 +47,8 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
-export const indexRepo = (scan: ScanResult) =>
-  request<IndexResponse>("/index", { method: "POST", body: encodeScan(scan) });
+export const indexRepo = (scan: ScanResult, findings?: Finding[]) =>
+  request<IndexResponse>("/index", { method: "POST", body: encodeScan(scan, findings) });
 
 export const askQuestion = (repoHash: string, question: string) =>
   request<AskResponse>("/ask", { method: "POST", body: JSON.stringify({ repoHash, question }) });

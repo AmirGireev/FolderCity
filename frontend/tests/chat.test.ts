@@ -52,7 +52,7 @@ describe("asking", () => {
     await useChatStore.getState().ask("Where is the database class?");
     await useChatStore.getState().ask("And again?");
     expect(index).toHaveBeenCalledTimes(1);
-    expect(index).toHaveBeenCalledWith(scan);
+    expect(index).toHaveBeenCalledWith(scan, city.findings);
     expect(ask).toHaveBeenCalledWith("h1", "Where is the database class?");
     const state = useChatStore.getState();
     expect(state.messages.map((m) => m.role)).toEqual(["user", "assistant", "user", "assistant"]);

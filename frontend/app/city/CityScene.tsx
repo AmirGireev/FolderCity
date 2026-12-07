@@ -1,4 +1,4 @@
-// The 3D scene: platforms, buildings, collapsed folder blocks, architecture and findings, edge lines, shadows, grid and labels.
+// The 3D scene: platforms, buildings, collapsed folder blocks, architecture and findings, edge lines, shadows, grid, folder names and labels.
 "use client";
 
 import { Canvas } from "@react-three/fiber";
@@ -15,6 +15,7 @@ import { BoxEdges } from "./BoxEdges";
 import { CameraRig } from "./CameraRig";
 import { CollapseController } from "./CollapseController";
 import { EmptyFolderOutlines } from "./EmptyFolderOutlines";
+import { FolderNames } from "./FolderNames";
 import { InstancedBoxes } from "./InstancedBoxes";
 import { Labels } from "./Labels";
 import { Sun } from "./Sun";
@@ -128,7 +129,8 @@ export default function CityScene({ showStats }: { showStats: boolean }) {
         </>
       )}
       <ArchitectureLayer hidden={scene.hidden} />
-      <Labels folders={scene.openFolders} clusters={scene.clusters} />
+      <FolderNames folders={scene.openFolders} />
+      <Labels clusters={scene.clusters} />
       {showStats && <Stats />}
     </Canvas>
   );

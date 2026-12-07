@@ -104,6 +104,16 @@ def test_index_then_ask(client):
     assert set(data["references"][0]) == {"file", "startLine", "endLine"}
 
 
+def test_index_stores_the_findings_sent_with_the_scan_and_ignores_bad_ones(client):
+    http, service = client
+    finding = {"id": "f1", "fileId": "a.py", "line": 2, "rule": "S608", "message": "Possible SQL injection", "severity": "high", "source": "rules"}
+    sent = http.post("/index", json={**scan_body(FILES), "findings": [finding]}).json()
+    assert [f.rule for f in service.store.repo_info(sent["repoHash"]).findings] == ["S608"]
+    assert service.store.repo_info(sent["repoHash"]).sizes == {p: len(c) for p, c in FILES.items()}
+    bad = http.post("/index", json={**scan_body({**FILES, "c.py": "x = 1\n"}), "findings": [{"id": "x"}]}).json()
+    assert service.store.repo_info(bad["repoHash"]).findings == []
+
+
 def test_indexing_the_same_repo_again_uses_the_cache(client):
     http, _ = client
     first = http.post("/index", json=scan_body(FILES)).json()
