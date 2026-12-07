@@ -39,7 +39,6 @@ export function ChatPanel() {
         <p className="note">No AI model is set up on the server. You get a plain search with the best places.</p>
       )}
       <div className="chat-messages" aria-live="polite" ref={list}>
-        {messages.length === 0 && <p className="note">Ask for example: “Where is the email validated?”</p>}
         {messages.map((message) => (
           <div key={message.id} className={`chat-message ${message.role}${message.error ? " error" : ""}`}>
             <p>{message.text}</p>
