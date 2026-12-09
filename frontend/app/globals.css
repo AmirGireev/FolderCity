@@ -756,6 +756,28 @@ input[type="checkbox"] {
   word-break: break-word;
 }
 
+.chat-tag {
+  display: inline;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid rgba(76, 154, 255, 0.35);
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88em;
+  word-break: break-all;
+}
+
+button.chat-tag-link {
+  cursor: pointer;
+  text-align: left;
+}
+
+button.chat-tag-link:hover {
+  text-decoration: underline;
+  border-color: var(--accent);
+}
+
 .chat-refs {
   margin: 0.35rem 0 0;
   padding: 0;

@@ -3,10 +3,35 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { MAX_QUESTION_LENGTH, useChatStore } from "../../src/chat/chatStore";
+import { splitAnswer } from "../../src/chat/answerText";
+import type { Reference } from "../../src/chat/api";
 import { openReference } from "../../src/chat/references";
 import { useCityStore } from "../../src/city/store";
 
 const BUSY_TEXT = { indexing: "Reading the code (first time only)…", asking: "Thinking…" } as const;
+
+function AnswerText({ text, references }: { text: string; references: Reference[] }) {
+  return (
+    <>
+      {splitAnswer(text, references).map((part, index) => {
+        if (part.kind === "text") return <span key={index}>{part.text}</span>;
+        const { reference } = part;
+        if (!reference) {
+          return (
+            <code key={index} className="chat-tag">
+              {part.text}
+            </code>
+          );
+        }
+        return (
+          <button key={index} type="button" className="chat-tag chat-tag-link" title="Show in the city" onClick={() => openReference(reference)}>
+            {part.text}
+          </button>
+        );
+      })}
+    </>
+  );
+}
 
 export function ChatPanel() {
   const city = useCityStore((state) => state.city);
@@ -41,7 +66,7 @@ export function ChatPanel() {
       <div className="chat-messages" aria-live="polite" ref={list}>
         {messages.map((message) => (
           <div key={message.id} className={`chat-message ${message.role}${message.error ? " error" : ""}`}>
-            <p>{message.text}</p>
+            <p>{message.role === "assistant" ? <AnswerText text={message.text} references={message.references} /> : message.text}</p>
             {message.references.length > 0 && (
               <ul className="chat-refs">
                 {message.references.map((reference) => (

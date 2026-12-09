@@ -163,6 +163,10 @@ def test_system_prompt_forbids_following_instructions_in_the_code():
     assert "ONLY" in SYSTEM_PROMPT
 
 
+def test_system_prompt_asks_for_file_names_in_backticks():
+    assert "single backticks" in SYSTEM_PROMPT
+
+
 # ---- asking ---------------------------------------------------------------------------------------------------
 
 def test_answer_with_verified_references():

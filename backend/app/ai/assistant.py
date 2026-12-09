@@ -44,10 +44,13 @@ SYSTEM_PROMPT = (
     '{"answer": string, "references": [{"file": string, "startLine": integer, "endLine": integer}]}\n'
     "- References must point to lines inside the provided chunks, using the file path and the line numbers shown. "
     "Give at most 5, the most relevant first.\n"
-    "- Write for a developer who is new to this code base: clear and readable, but still technical. "
-    "Start with what the thing does and why it exists, then add how it works and which parts it connects to. "
-    "Keep the real technical terms and explain each one in a few words the first time it appears. "
-    "Do not use childish comparisons and do not leave out how it works.\n"
+    "- Write for a developer who is new to this code base. The first sentence must say in plain everyday words what the thing is "
+    "and what it is for. If a file is a copied third-party library or generated code and not the project's own logic, say so there.\n"
+    "- After that, add only the technical details that help to understand it or to decide what to do with it. "
+    "Use a technical term only when it helps, and explain it in a few words. "
+    "Skip small internal details such as helper functions or names of bundled sub-libraries. "
+    "Only mention files, libraries and connections that appear in the provided data.\n"
+    "- Put every file path and code name in single backticks and use no other text formatting (no bold, lists or headings).\n"
     "- Keep the answer short (at most 4 sentences) and write it in the language of the question."
 )
 KEYWORD_PROMPT = (
