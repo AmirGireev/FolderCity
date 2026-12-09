@@ -915,6 +915,7 @@ button.chat-tag-link:hover {
 }
 
 .code-viewer header {
+  container-type: inline-size;
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -944,7 +945,16 @@ button.chat-tag-link:hover {
   cursor: ew-resize;
 }
 
+.code-viewer header strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .code-viewer header small {
+  flex: none;
+  margin-right: auto;
   padding: 0.05rem 0.5rem;
   border: 1px solid var(--border-strong);
   border-radius: 999px;
@@ -952,9 +962,18 @@ button.chat-tag-link:hover {
 }
 
 .code-viewer header select {
-  margin-left: auto;
   padding: 0.25rem 0.5rem;
   font-size: 0.8rem;
+}
+
+.code-viewer header .btn {
+  flex: none;
+}
+
+@container (max-width: 30rem) {
+  .code-viewer header select {
+    display: none;
+  }
 }
 
 .code-editor {

@@ -94,6 +94,7 @@ export function InstancedBoxes({ nodes, colorOf, minHeight = 0, opacity = 1, sha
         const node = nodeAt(event);
         if (!node) return;
         event.stopPropagation();
+        useCityStore.getState().openCode(node.id);
         useCityStore.getState().flyTo(node.id);
       }}
     >

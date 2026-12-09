@@ -28,6 +28,7 @@ interface CityState {
   selectedId: string | null;
   selectedArchId: string | null;
   codeOpened: boolean;
+  codeShown: boolean;
   fullscreen: boolean;
   showCodeOnClick: boolean;
   extendedDetails: boolean;
@@ -45,6 +46,7 @@ interface CityState {
   cameraRequest: CameraRequest | null;
   setCity: (city: CityModel | null, contents?: ReadonlyMap<string, string | null>, scan?: ScanResult) => void;
   select: (id: string | null) => void;
+  openCode: (id: string) => void;
   closeCode: () => void;
   selectArch: (id: string | null) => void;
   selectAndFly: (id: string) => void;
@@ -65,6 +67,7 @@ export const useCityStore = create<CityState>((set, get) => ({
   selectedId: null,
   selectedArchId: null,
   codeOpened: false,
+  codeShown: false,
   fullscreen: false,
   showCodeOnClick: true,
   extendedDetails: false,
@@ -89,6 +92,7 @@ export const useCityStore = create<CityState>((set, get) => ({
       selectedId: null,
       selectedArchId: null,
       codeOpened: false,
+      codeShown: false,
       archById: new Map((city?.architecture ?? []).map((item) => [item.id, item])),
       hoverId: null,
       expandedIds: new Set(city ? [city.rootId] : []),
@@ -107,7 +111,7 @@ export const useCityStore = create<CityState>((set, get) => ({
   select: (id) =>
     set((state) => {
       const node = id === null ? undefined : state.nodesById.get(id);
-      if (id === null || !node) return { selectedId: null, selectedArchId: null, highlight: null };
+      if (id === null || !node) return { selectedId: null, selectedArchId: null, highlight: null, codeShown: false };
       // Auto-expand parents
       const ancestors = ancestorIds(id, state.nodesById);
       const keep = new Set([id, ...ancestors]);
@@ -125,7 +129,7 @@ export const useCityStore = create<CityState>((set, get) => ({
       }
       return {
         selectedId: id,
-        codeOpened: state.codeOpened || (state.showCodeOnClick && isFileNode(node)),
+        codeShown: state.codeShown && isFileNode(node),
         selectedArchId: id === state.selectedId ? state.selectedArchId : null,
         highlight: state.highlight?.fileId === id ? state.highlight : null,
         expandedIds: expanded,
@@ -143,6 +147,13 @@ export const useCityStore = create<CityState>((set, get) => ({
     get().highlightLines(item.fileId, item.line, item.line);
     get().select(item.fileId);
     set({ selectedArchId: item.id });
+  },
+
+  openCode: (id) => {
+    get().select(id);
+    const node = get().nodesById.get(id);
+    if (!node || !isFileNode(node) || !get().showCodeOnClick) return;
+    set({ codeShown: true, codeOpened: true });
   },
 
   closeCode: () => {
@@ -170,7 +181,7 @@ export const useCityStore = create<CityState>((set, get) => ({
   highlightLines: (fileId, startLine, endLine) => {
     const node = get().nodesById.get(fileId);
     if (!node || !isFileNode(node)) return;
-    get().select(fileId);
+    get().openCode(fileId);
     const low = Math.max(1, Math.min(startLine, endLine));
     const high = Math.max(low, startLine, endLine);
     set((state) => ({ highlight: { fileId, startLine: low, endLine: high, seq: (state.highlight?.seq ?? 0) + 1 } }));

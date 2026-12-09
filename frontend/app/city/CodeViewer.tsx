@@ -70,7 +70,7 @@ export function CodeViewer({ height, style }: { height?: number; style?: CSSProp
   const contents = useCityStore((state) => state.contents);
   const highlightLines = useCityStore((state) => state.highlightLines);
   const closeCode = useCityStore((state) => state.closeCode);
-  const showCode = useCityStore((state) => state.showCodeOnClick);
+  const showCode = useCityStore((state) => state.showCodeOnClick && state.codeShown);
   const fullscreen = useCityStore((state) => state.fullscreen);
   const minimized = useLayoutStore((state) => state.codeMinimized);
   const panelWidth = useLayoutStore((state) => state.codeWidth);

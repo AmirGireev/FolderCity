@@ -17,7 +17,7 @@ export function Inspector() {
   if (!node) {
     return (
       <section className="inspector" data-testid="inspector">
-        <p>Click a building or platform to see details. Double-click to fly there.</p>
+        <p>Click a building or platform to see details. Double-click to fly there and open its code.</p>
       </section>
     );
   }

@@ -6,7 +6,6 @@ import {
   MIN_PANE_HEIGHT,
   MIN_PANE_WIDTH,
   PANE_GAP,
-  autoSplitWidth,
   clampHeight,
   clampWidth,
   codeBesidePane,
@@ -36,18 +35,6 @@ describe("pane size limits", () => {
     expect(effectiveWidth(null, 800)).toBe(800);
     expect(effectiveWidth(500, 800)).toBe(500);
     expect(effectiveWidth(900, 800)).toBe(800);
-  });
-});
-
-describe("automatic split when code is open", () => {
-  it("stays full width on narrow containers", () => {
-    expect(autoSplitWidth(700)).toBeNull();
-  });
-
-  it("leaves room for the code viewer on wide containers", () => {
-    const width = autoSplitWidth(1200);
-    expect(width).not.toBeNull();
-    expect(codeBesidePane(width, 1200)).toBe(true);
   });
 });
 

@@ -4,9 +4,8 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { useLayoutStore } from "../../src/city/layoutStore";
-import { autoSplitWidth, clampHeight, clampWidth, codeBesidePane, effectiveWidth } from "../../src/city/paneLayout";
+import { clampHeight, clampWidth, codeBesidePane, effectiveWidth } from "../../src/city/paneLayout";
 import { useCityStore } from "../../src/city/store";
-import { isFileNode } from "../../src/city/tree";
 import { AssistantWindow } from "./AssistantWindow";
 import { CodeViewer } from "./CodeViewer";
 import { ScanSummary } from "./ScanSummary";
@@ -20,10 +19,6 @@ type DragMode = "x" | "y" | "xy";
 export function CityView() {
   const city = useCityStore((state) => state.city);
   const hasCity = city !== null;
-  const codeOpen = useCityStore((state) => {
-    const node = state.selectedId ? state.nodesById.get(state.selectedId) : undefined;
-    return state.showCodeOnClick && node !== undefined && isFileNode(node);
-  });
   const sidebarHidden = useLayoutStore((state) => state.sidebarHidden);
   const sidebarWidth = useLayoutStore((state) => state.sidebarWidth);
   const workspace = useRef<HTMLDivElement>(null);
@@ -76,9 +71,8 @@ export function CityView() {
 
   if (!hasCity) return null;
 
-  const shownWidth = width ?? (codeOpen ? autoSplitWidth(containerWidth) : null);
-  const beside = codeBesidePane(shownWidth, containerWidth);
-  const paneWidth = shownWidth === null ? "100%" : `${effectiveWidth(shownWidth, containerWidth)}px`;
+  const beside = codeBesidePane(width, containerWidth);
+  const paneWidth = width === null ? "100%" : `${effectiveWidth(width, containerWidth)}px`;
   const panelStyle = beside ? { flex: "1 1 0", minWidth: 0 } : { flex: "1 1 100%" };
 
   return (

@@ -4,7 +4,6 @@ export const MIN_PANE_HEIGHT = 200;
 export const MAX_PANE_HEIGHT = 2000;
 export const MIN_CODE_WIDTH = 380;
 export const PANE_GAP = 12;
-const MIN_SPLIT_PANE_WIDTH = 520;
 const FILL_SNAP = 16;
 
 export function clampHeight(height: number): number {
@@ -20,12 +19,6 @@ export function clampWidth(width: number, containerWidth: number): number | null
 export function effectiveWidth(width: number | null, containerWidth: number): number {
   if (width === null) return containerWidth;
   return Math.min(width, containerWidth);
-}
-
-export function autoSplitWidth(containerWidth: number): number | null {
-  const codeWidth = Math.max(MIN_CODE_WIDTH, Math.round(containerWidth * 0.35));
-  const paneWidth = containerWidth - PANE_GAP - codeWidth;
-  return paneWidth >= MIN_SPLIT_PANE_WIDTH ? paneWidth : null;
 }
 
 export function codeBesidePane(width: number | null, containerWidth: number): boolean {

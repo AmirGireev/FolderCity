@@ -404,6 +404,8 @@ describe("scrolling and first code view", () => {
     useCityStore.getState().select("src");
     expect(useCityStore.getState().codeOpened).toBe(false);
     useCityStore.getState().select("src/main.py");
+    expect(useCityStore.getState().codeOpened).toBe(false);
+    useCityStore.getState().openCode("src/main.py");
     expect(useCityStore.getState().codeOpened).toBe(true);
     useCityStore.getState().select(null);
     useCityStore.getState().select("src");

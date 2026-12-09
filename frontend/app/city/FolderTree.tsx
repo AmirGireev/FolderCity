@@ -84,7 +84,12 @@ export function FolderTree() {
                 {hasChildren && (expanded ? "▾" : "▸")}
               </button>
               <Icon node={node} />
-              <button type="button" className="tree-name" onClick={() => useCityStore.getState().selectAndFly(node.id)}>
+              <button
+                type="button"
+                className="tree-name"
+                onClick={() => useCityStore.getState().selectAndFly(node.id)}
+                onDoubleClick={() => useCityStore.getState().openCode(node.id)}
+              >
                 {node.path === "" ? `${node.name} (root)` : node.name}
               </button>
               {node.type === "folder" && <span className="tree-count">{node.metrics.fileCount ?? 0}</span>}

@@ -1,4 +1,4 @@
-// A small bar over the 3D view with a fullscreen button and a switch for showing the code when clicking a file.
+// A small bar over the 3D view with a fullscreen button and a switch for showing the code when double-clicking a file.
 "use client";
 
 import { useEffect } from "react";
@@ -45,7 +45,7 @@ export function FullscreenBar() {
       </button>
       <label>
         <input type="checkbox" checked={showCode} onChange={(event) => setShowCode(event.target.checked)} />
-        Show code on click
+        Show code on double-click
       </label>
     </div>
   );

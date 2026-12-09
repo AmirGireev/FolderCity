@@ -83,21 +83,50 @@ describe("city store", () => {
 });
 
 describe("fullscreen and code toggle", () => {
-  it("starts windowed with code on click switched on", () => {
+  it("starts windowed with code on double-click switched on", () => {
     const state = useCityStore.getState();
     expect(state.fullscreen).toBe(false);
     expect(state.showCodeOnClick).toBe(true);
+    expect(state.codeShown).toBe(false);
   });
 
-  it("opens the code on file click only while the toggle is on", () => {
+  it("a single click selects a file but does not show its code", () => {
     useCityStore.getState().setCity(city);
-    useCityStore.getState().setShowCodeOnClick(false);
     useCityStore.getState().select("src/main.py");
     expect(useCityStore.getState().selectedId).toBe("src/main.py");
+    expect(useCityStore.getState().codeShown).toBe(false);
+    expect(useCityStore.getState().codeOpened).toBe(false);
+  });
+
+  it("opens the code on double-click only while the toggle is on", () => {
+    useCityStore.getState().setCity(city);
+    useCityStore.getState().setShowCodeOnClick(false);
+    useCityStore.getState().openCode("src/main.py");
+    expect(useCityStore.getState().selectedId).toBe("src/main.py");
+    expect(useCityStore.getState().codeShown).toBe(false);
     expect(useCityStore.getState().codeOpened).toBe(false);
     useCityStore.getState().setShowCodeOnClick(true);
-    useCityStore.getState().select("src/main.py");
+    useCityStore.getState().openCode("src/main.py");
+    expect(useCityStore.getState().codeShown).toBe(true);
     expect(useCityStore.getState().codeOpened).toBe(true);
+  });
+
+  it("does not open code for a folder", () => {
+    useCityStore.getState().setCity(city);
+    useCityStore.getState().openCode("src");
+    expect(useCityStore.getState().selectedId).toBe("src");
+    expect(useCityStore.getState().codeShown).toBe(false);
+  });
+
+  it("keeps showing code when another file is clicked, and hides it for a folder", () => {
+    useCityStore.getState().setCity(city);
+    useCityStore.getState().openCode("src/main.py");
+    useCityStore.getState().select("src/db.py");
+    expect(useCityStore.getState().codeShown).toBe(true);
+    useCityStore.getState().select("src");
+    expect(useCityStore.getState().codeShown).toBe(false);
+    useCityStore.getState().select("src/db.py");
+    expect(useCityStore.getState().codeShown).toBe(false);
   });
 
   it("remembers the fullscreen flag", () => {
@@ -111,14 +140,15 @@ describe("fullscreen and code toggle", () => {
 describe("closing the code", () => {
   it("shows the scan summary again after Close, but not in fullscreen", () => {
     useCityStore.getState().setCity(city);
-    useCityStore.getState().select("src/main.py");
+    useCityStore.getState().openCode("src/main.py");
     expect(useCityStore.getState().codeOpened).toBe(true);
     useCityStore.getState().closeCode();
     expect(useCityStore.getState().selectedId).toBeNull();
+    expect(useCityStore.getState().codeShown).toBe(false);
     expect(useCityStore.getState().codeOpened).toBe(false);
 
     useCityStore.getState().setFullscreen(true);
-    useCityStore.getState().select("src/main.py");
+    useCityStore.getState().openCode("src/main.py");
     useCityStore.getState().closeCode();
     expect(useCityStore.getState().codeOpened).toBe(true);
     useCityStore.getState().setFullscreen(false);

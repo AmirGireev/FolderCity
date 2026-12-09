@@ -48,7 +48,7 @@ export function ScanSummary({ style }: { style?: CSSProperties }) {
       {summary.truncated && (
         <p className="warning">Not everything was scanned: the limit is 600 files (and 50 folder levels).</p>
       )}
-      <p className="hint">Click a building or a file in the tree to see its code here.</p>
+      <p className="hint">Double-click a building or a file in the tree to see its code here.</p>
       <button type="button" className="btn small" onClick={download}>
         Download JSON
       </button>
