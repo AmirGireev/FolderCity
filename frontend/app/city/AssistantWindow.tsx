@@ -37,12 +37,12 @@ export function AssistantWindow() {
     >
       <header>
         <button type="button" className="assistant-title" aria-expanded={open} onClick={() => setOpen(!open)}>
-          Assistant
+          AI assistant
         </button>
         <button
           type="button"
           className="btn small"
-          aria-label={open ? "Minimize assistant" : "Open assistant"}
+          aria-label={open ? "Minimize AI assistant" : "Open AI assistant"}
           onClick={() => setOpen(!open)}
         >
           {open ? "–" : "▴"}
@@ -51,7 +51,7 @@ export function AssistantWindow() {
       <div className="assistant-body" hidden={!open}>
         <ChatPanel />
       </div>
-      {open && <div className="panel-grip assistant-grip" role="separator" aria-label="Resize assistant" onPointerDown={startResize} />}
+      {open && <div className="panel-grip assistant-grip" role="separator" aria-label="Resize AI assistant" onPointerDown={startResize} />}
     </section>
   );
 }
