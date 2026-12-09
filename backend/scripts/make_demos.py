@@ -12,7 +12,7 @@ from app.scan.model import ScanResult  # noqa: E402
 from app.scan.walker import scan_directory  # noqa: E402
 
 OUTPUT = Path(__file__).resolve().parents[2] / "frontend" / "public" / "demos"
-MAX_CONTENT_CHARS = 60_000
+MAX_CONTENT_CHARS = 1_000_000
 
 DEMOS = [
     {
