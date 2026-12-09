@@ -20,10 +20,11 @@ FOLDER_GAP = 2.5
 PLATFORM_HEIGHT = 1.0
 EMPTY_FILE_HEIGHT = 0.1
 MIN_BUILDING_HEIGHT = 1.0
-MAX_BUILDING_HEIGHT = 40.0
+MAX_HEIGHT_LINES = 5000
 HEIGHT_SQRT_SCALE = 0.4
 FILE_BASE_AREA = 4.0
 FILE_SIZE_FACTOR = 0.25
+MAX_AREA_BYTES = 200_000
 EMPTY_FOLDER_AREA = 9.0
 DOC_FILE_STEMS = frozenset(
     {"readme", "changelog", "changes", "history", "license", "licence", "copying", "notice", "authors", "contributing", "code_of_conduct", "security"}
@@ -70,7 +71,7 @@ class _Entry:
             return EMPTY_FILE_HEIGHT
         if is_doc_file(self.name):
             return MIN_BUILDING_HEIGHT
-        return min(MAX_BUILDING_HEIGHT, MIN_BUILDING_HEIGHT + HEIGHT_SQRT_SCALE * math.sqrt(self.lines))
+        return MIN_BUILDING_HEIGHT + HEIGHT_SQRT_SCALE * math.sqrt(min(self.lines, MAX_HEIGHT_LINES))
 
 
 def _split_path(path: str) -> list[str]:
@@ -125,7 +126,7 @@ def _measure(entry: _Entry) -> None:
         entry.file_count = 1
         entry.size_bytes = entry.file.size
         entry.lines = _count_lines(entry.file.content)
-        entry.area = FILE_BASE_AREA + math.sqrt(entry.file.size) * FILE_SIZE_FACTOR
+        entry.area = FILE_BASE_AREA + math.sqrt(min(entry.file.size, MAX_AREA_BYTES)) * FILE_SIZE_FACTOR
         return
     for child in entry.children:
         _measure(child)

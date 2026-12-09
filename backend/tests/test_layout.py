@@ -11,7 +11,8 @@ from app.layout.city import (
     EMPTY_FILE_HEIGHT,
     FOLDER_GAP,
     HEIGHT_SQRT_SCALE,
-    MAX_BUILDING_HEIGHT,
+    MAX_AREA_BYTES,
+    MAX_HEIGHT_LINES,
     MIN_BUILDING_HEIGHT,
     PLATFORM_HEIGHT,
     is_doc_file,
@@ -93,11 +94,26 @@ def test_heights_grow_with_square_root_with_line_counts():
     heights = {name: nodes[name].dimensions.height for name in ("small.py", "big.py", "huge.py")}
     assert heights["small.py"] == pytest.approx(MIN_BUILDING_HEIGHT + HEIGHT_SQRT_SCALE * math.sqrt(1))
     assert heights["big.py"] == pytest.approx(MIN_BUILDING_HEIGHT + HEIGHT_SQRT_SCALE * math.sqrt(300))
-    assert heights["small.py"] < heights["big.py"] < heights["huge.py"] <= MAX_BUILDING_HEIGHT
-    assert heights["huge.py"] > 3 * heights["big.py"] or heights["huge.py"] == MAX_BUILDING_HEIGHT
+    assert heights["small.py"] < heights["big.py"] < heights["huge.py"]
     assert nodes["blank.py"].dimensions.height == EMPTY_FILE_HEIGHT
     assert nodes[""].dimensions.height == PLATFORM_HEIGHT
     assert nodes["gap"].dimensions.height == 0
+
+
+def test_height_stops_growing_at_the_line_limit():
+    scan = make_scan({"limit.py": "x\n" * MAX_HEIGHT_LINES, "over.py": "x\n" * (MAX_HEIGHT_LINES * 4)})
+    nodes = by_path(build_city(scan))
+    expected = MIN_BUILDING_HEIGHT + HEIGHT_SQRT_SCALE * math.sqrt(MAX_HEIGHT_LINES)
+    assert nodes["limit.py"].dimensions.height == pytest.approx(expected)
+    assert nodes["over.py"].dimensions.height == pytest.approx(expected)
+    assert nodes["over.py"].metrics.lines == MAX_HEIGHT_LINES * 4
+
+
+def test_footprint_stops_growing_at_the_size_limit():
+    at_limit = build_city(make_scan({"a.py": "x" * MAX_AREA_BYTES, "b.py": "y\n"}))
+    far_over = build_city(make_scan({"a.py": "x" * (MAX_AREA_BYTES * 10), "b.py": "y\n"}))
+    assert [n.dimensions for n in at_limit.nodes] == [n.dimensions for n in far_over.nodes]
+    assert by_path(far_over)["a.py"].metrics.sizeBytes == MAX_AREA_BYTES * 10
 
 
 def test_documentation_files_stay_low_however_long_they_are():
