@@ -18,8 +18,9 @@ class FakeClient:
         self.chat = self
         self.completions = self
 
-    def create(self, model, max_tokens, messages):
+    def create(self, model, max_tokens, messages, **options):
         self.calls.append((model, max_tokens, messages))
+        self.options = options
         result = self.behaviour(model)
         if isinstance(result, Exception):
             raise result
@@ -44,6 +45,18 @@ def test_the_first_model_answers_when_it_works():
     model, max_tokens, messages = client.calls[0]
     assert max_tokens == 50
     assert messages == [{"role": "system", "content": "sys"}, {"role": "user", "content": "user"}]
+
+
+def test_thinking_is_turned_down_to_low_by_default():
+    llm, client = make(lambda model: "ok")
+    llm.complete("s", "u", 10)
+    assert client.options == {"reasoning_effort": "low"}
+
+
+def test_an_empty_thinking_setting_sends_no_option():
+    client = FakeClient(lambda model: "ok")
+    OpenAICompatibleLLM("key", "http://x", ["flash"], client=client, reasoning_effort="").complete("s", "u", 10)
+    assert client.options == {}
 
 
 def test_a_failing_model_switches_to_the_lighter_one():
@@ -110,7 +123,7 @@ def test_no_models_gives_an_error():
 
 @pytest.fixture
 def clean_env(monkeypatch):
-    for name in ("LLM_API_KEY", "LLM_MODEL", "LLM_FALLBACK_MODEL", "LLM_BASE_URL"):
+    for name in ("LLM_API_KEY", "LLM_MODEL", "LLM_FALLBACK_MODEL", "LLM_BASE_URL", "LLM_REASONING_EFFORT"):
         monkeypatch.delenv(name, raising=False)
     return monkeypatch
 
@@ -136,6 +149,15 @@ def test_models_and_address_can_be_set(clean_env):
     clean_env.setenv("LLM_BASE_URL", "http://other/v1")
     llm = default_llm()
     assert llm.models == ["big", "small"] and llm._base_url == "http://other/v1"
+
+
+def test_the_thinking_level_can_be_set_or_switched_off(clean_env):
+    clean_env.setenv("LLM_API_KEY", "k")
+    assert default_llm()._reasoning_effort == "low"
+    clean_env.setenv("LLM_REASONING_EFFORT", "medium")
+    assert default_llm()._reasoning_effort == "medium"
+    clean_env.setenv("LLM_REASONING_EFFORT", "")
+    assert default_llm()._reasoning_effort == ""
 
 
 def test_the_fallback_can_be_turned_off_or_equal_to_the_first(clean_env):

@@ -8,6 +8,7 @@ from typing import Any, Callable, Optional, Protocol
 DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 DEFAULT_LLM_MODEL = "gemini-2.5-flash"
 DEFAULT_FALLBACK_MODEL = "gemini-2.5-flash-lite"
+DEFAULT_REASONING_EFFORT = "low"
 REQUEST_TIMEOUT_SECONDS = 40
 FALLBACK_COOLDOWN_SECONDS = 60
 
@@ -29,8 +30,10 @@ class OpenAICompatibleLLM:
         client: Any = None,
         clock: Callable[[], float] = time.monotonic,
         cooldown_seconds: float = FALLBACK_COOLDOWN_SECONDS,
+        reasoning_effort: str = DEFAULT_REASONING_EFFORT,
     ) -> None:
         self.models = [m for m in models if m]
+        self._reasoning_effort = reasoning_effort
         self._api_key = api_key
         self._base_url = base_url
         self._client = client
@@ -56,12 +59,14 @@ class OpenAICompatibleLLM:
 
     def complete(self, system: str, user: str, max_tokens: int) -> str:
         last_problem = "no model is configured"
+        options: dict[str, Any] = {"reasoning_effort": self._reasoning_effort} if self._reasoning_effort else {}
         for model in self._order():
             try:
                 response = self._get_client().chat.completions.create(
                     model=model,
                     max_tokens=max_tokens,
                     messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+                    **options,
                 )
                 text = response.choices[0].message.content or ""
             except Exception as err:
@@ -82,4 +87,5 @@ def default_llm() -> Optional[LLM]:
     primary = os.environ.get("LLM_MODEL", "").strip() or DEFAULT_LLM_MODEL
     fallback = os.environ.get("LLM_FALLBACK_MODEL", DEFAULT_FALLBACK_MODEL).strip()
     models = [primary] + ([fallback] if fallback and fallback != primary else [])
-    return OpenAICompatibleLLM(key, os.environ.get("LLM_BASE_URL", "").strip() or DEFAULT_BASE_URL, models)
+    effort = os.environ.get("LLM_REASONING_EFFORT", DEFAULT_REASONING_EFFORT).strip()
+    return OpenAICompatibleLLM(key, os.environ.get("LLM_BASE_URL", "").strip() or DEFAULT_BASE_URL, models, reasoning_effort=effort)
