@@ -44,6 +44,10 @@ SYSTEM_PROMPT = (
     '{"answer": string, "references": [{"file": string, "startLine": integer, "endLine": integer}]}\n'
     "- References must point to lines inside the provided chunks, using the file path and the line numbers shown. "
     "Give at most 5, the most relevant first.\n"
+    "- Write for a developer who is new to this code base: clear and readable, but still technical. "
+    "Start with what the thing does and why it exists, then add how it works and which parts it connects to. "
+    "Keep the real technical terms and explain each one in a few words the first time it appears. "
+    "Do not use childish comparisons and do not leave out how it works.\n"
     "- Keep the answer short (at most 4 sentences) and write it in the language of the question."
 )
 KEYWORD_PROMPT = (
