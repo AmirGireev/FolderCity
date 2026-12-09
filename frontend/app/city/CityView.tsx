@@ -2,10 +2,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useLayoutStore } from "../../src/city/layoutStore";
 import { autoSplitWidth, clampHeight, clampWidth, codeBesidePane, effectiveWidth } from "../../src/city/paneLayout";
 import { useCityStore } from "../../src/city/store";
 import { isFileNode } from "../../src/city/tree";
+import { AssistantWindow } from "./AssistantWindow";
 import { CodeViewer } from "./CodeViewer";
 import { ScanSummary } from "./ScanSummary";
 import { FullscreenBar } from "./FullscreenBar";
@@ -22,6 +24,8 @@ export function CityView() {
     const node = state.selectedId ? state.nodesById.get(state.selectedId) : undefined;
     return state.showCodeOnClick && node !== undefined && isFileNode(node);
   });
+  const sidebarHidden = useLayoutStore((state) => state.sidebarHidden);
+  const sidebarWidth = useLayoutStore((state) => state.sidebarWidth);
   const workspace = useRef<HTMLDivElement>(null);
   const pane = useRef<HTMLDivElement>(null);
   const [showStats, setShowStats] = useState(false);
@@ -78,7 +82,7 @@ export function CityView() {
   const panelStyle = beside ? { flex: "1 1 0", minWidth: 0 } : { flex: "1 1 100%" };
 
   return (
-    <div className="city-layout" data-testid="city-view">
+    <div className="city-layout" data-testid="city-view" style={{ "--sidebar-offset": sidebarHidden ? "2.2rem" : `${sidebarWidth}px` } as CSSProperties}>
       <div className="city-main">
         <div className="city-workspace" ref={workspace}>
           <div className="city-pane" ref={pane} style={{ width: paneWidth, height }} data-testid="city-pane">
@@ -89,6 +93,7 @@ export function CityView() {
             <div className="resize-handle bottom" role="separator" aria-label="Resize height" onPointerDown={startDrag("y")} />
             <div className="resize-handle corner" role="separator" aria-label="Resize" onPointerDown={startDrag("xy")} />
             <FullscreenBar />
+            <AssistantWindow />
           </div>
           <ScanSummary style={panelStyle} />
           <CodeViewer height={beside ? height : belowHeight} style={panelStyle} />

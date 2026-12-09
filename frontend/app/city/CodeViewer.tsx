@@ -5,7 +5,10 @@ import { basicSetup } from "codemirror";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { trackDrag } from "../../src/city/drag";
+import { useLayoutStore } from "../../src/city/layoutStore";
+import { clampCodePanelHeight, clampCodePanelWidth } from "../../src/city/paneLayout";
 import { scrollTopToCenter } from "../../src/city/scroll";
 import { clampRange, highlightField, languageExtension, languageNameFor, problemExtension, setHighlight } from "../../src/city/codeHighlight";
 import { useCityStore } from "../../src/city/store";
@@ -68,6 +71,15 @@ export function CodeViewer({ height, style }: { height?: number; style?: CSSProp
   const highlightLines = useCityStore((state) => state.highlightLines);
   const closeCode = useCityStore((state) => state.closeCode);
   const showCode = useCityStore((state) => state.showCodeOnClick);
+  const fullscreen = useCityStore((state) => state.fullscreen);
+  const minimized = useLayoutStore((state) => state.codeMinimized);
+  const panelWidth = useLayoutStore((state) => state.codeWidth);
+  const panelHeight = useLayoutStore((state) => state.codeHeight);
+  const sidebarOffset = useLayoutStore((state) => (state.sidebarHidden ? 35 : state.sidebarWidth));
+  const setMinimized = useLayoutStore((state) => state.setCodeMinimized);
+  const setPanelWidth = useLayoutStore((state) => state.setCodeWidth);
+  const setPanelHeight = useLayoutStore((state) => state.setCodeHeight);
+  const frame = useRef<HTMLElement>(null);
 
   const fileSymbols = useMemo(
     () => (node && symbols ? symbols.filter((symbol) => symbol.fileId === node.id) : []),
@@ -77,8 +89,27 @@ export function CodeViewer({ height, style }: { height?: number; style?: CSSProp
   if (!showCode || !node || !isFileNode(node)) return null;
   const content = contents.get(node.id);
 
+  function resizeHeight(event: ReactPointerEvent<HTMLDivElement>) {
+    const start = frame.current?.offsetHeight ?? 0;
+    trackDrag(event, (_dx, dy) => setPanelHeight(clampCodePanelHeight(start + dy)));
+  }
+
+  function resizeWidth(event: ReactPointerEvent<HTMLDivElement>) {
+    const start = frame.current?.offsetWidth ?? 0;
+    trackDrag(event, (dx) => setPanelWidth(clampCodePanelWidth(start - dx, window.innerWidth - sidebarOffset - 48)));
+  }
+
+  const frameStyle: CSSProperties = fullscreen
+    ? { width: `min(${panelWidth}px, calc(100vw - ${sidebarOffset}px - 3rem))` }
+    : { ...style, height: minimized ? undefined : (panelHeight ?? height) };
+
   return (
-    <section className="code-viewer" data-testid="code-viewer" style={{ ...style, height }}>
+    <section
+      ref={frame}
+      className={`code-viewer${minimized ? " minimized" : ""}`}
+      data-testid="code-viewer"
+      style={frameStyle}
+    >
       <header>
         <strong>{node.path}</strong>
         <small>{languageNameFor(node.path)}</small>
@@ -99,14 +130,29 @@ export function CodeViewer({ height, style }: { height?: number; style?: CSSProp
             ))}
           </select>
         )}
+        <button
+          type="button"
+          className="btn small"
+          aria-label={minimized ? "Expand code" : "Minimize code"}
+          onClick={() => setMinimized(!minimized)}
+        >
+          {minimized ? "▾" : "–"}
+        </button>
         <button type="button" className="btn small" onClick={closeCode}>
           Close
         </button>
       </header>
-      {typeof content === "string" ? (
-        <CodeEditor path={node.path} content={content} />
-      ) : (
-        <p className="code-empty">No preview available (binary file, too large, or content not loaded).</p>
+      {!minimized &&
+        (typeof content === "string" ? (
+          <CodeEditor path={node.path} content={content} />
+        ) : (
+          <p className="code-empty">No preview available (binary file, too large, or content not loaded).</p>
+        ))}
+      {!minimized && fullscreen && (
+        <div className="panel-grip code-grip-left" role="separator" aria-label="Resize code width" onPointerDown={resizeWidth} />
+      )}
+      {!minimized && !fullscreen && (
+        <div className="panel-grip code-grip-bottom" role="separator" aria-label="Resize code height" onPointerDown={resizeHeight} />
       )}
     </section>
   );

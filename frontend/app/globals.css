@@ -436,8 +436,24 @@ input[type="checkbox"] {
   border-left: 1px solid var(--border);
   background: var(--panel);
   font-size: 0.88rem;
+  overflow: hidden;
+}
+
+.sidebar-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
+}
+
+.sidebar-grip {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 6px;
+  cursor: ew-resize;
 }
 
 .sidebar.hidden {
@@ -778,6 +794,95 @@ button.chat-tag-link:hover {
   border-color: var(--accent);
 }
 
+.panel-grip {
+  position: absolute;
+  z-index: 8;
+  touch-action: none;
+}
+
+.panel-grip:hover {
+  background: var(--accent-soft);
+}
+
+.assistant-window {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100% - 1.5rem);
+  max-height: calc(100% - 3.5rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(17, 22, 29, 0.94);
+  backdrop-filter: blur(6px);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.assistant-window header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.3rem 0.5rem 0.3rem 0.8rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel-2);
+}
+
+.assistant-window.minimized header {
+  border-bottom: none;
+}
+
+.assistant-title {
+  flex: 1;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.assistant-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0.6rem;
+}
+
+.assistant-body[hidden] {
+  display: none;
+}
+
+.assistant-window .chat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.assistant-window .chat-messages {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+
+.assistant-grip {
+  top: 0;
+  right: 0;
+  width: 18px;
+  height: 18px;
+  cursor: nesw-resize;
+}
+
 .chat-refs {
   margin: 0.35rem 0 0;
   padding: 0;
@@ -798,6 +903,7 @@ button.chat-tag-link:hover {
 /* ---------- code viewer ---------- */
 
 .code-viewer {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -816,6 +922,26 @@ button.chat-tag-link:hover {
   border-bottom: 1px solid var(--border);
   background: var(--panel-2);
   font-size: 0.85rem;
+}
+
+.code-viewer.minimized {
+  height: auto !important;
+}
+
+.code-grip-bottom {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 8px;
+  cursor: ns-resize;
+}
+
+.code-grip-left {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 8px;
+  cursor: ew-resize;
 }
 
 .code-viewer header small {
@@ -960,10 +1086,24 @@ button.chat-tag-link:hover {
 }
 
 .fullscreen .city-header,
-.fullscreen .sidebar,
 .fullscreen .scan-summary,
 .fullscreen .resize-handle {
   display: none;
+}
+
+.fullscreen .sidebar {
+  position: fixed;
+  top: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 20;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.fullscreen .sidebar.hidden {
+  bottom: auto;
 }
 
 .fullscreen .city-main {
@@ -985,13 +1125,17 @@ button.chat-tag-link:hover {
 
 .fullscreen .code-viewer {
   position: fixed;
-  top: 0.75rem;
-  right: 0.75rem;
+  top: 3.5rem;
+  right: calc(var(--sidebar-offset, 0px) + 1.5rem);
   bottom: 0.75rem;
   z-index: 20;
   width: min(40rem, 45vw);
   height: auto !important;
   flex: none !important;
+}
+
+.fullscreen .code-viewer.minimized {
+  bottom: auto;
 }
 
 /* ---------- metrics and findings ---------- */
