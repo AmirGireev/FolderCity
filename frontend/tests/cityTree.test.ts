@@ -45,13 +45,13 @@ describe("layers", () => {
     expect(on.sort()).toEqual(["emptyFiles", "emptyFolders", "mergeFolders"]);
   });
 
-  it("offers nine switches", () => {
-    expect(LAYER_DEFINITIONS).toHaveLength(9);
+  it("offers eight switches", () => {
+    expect(LAYER_DEFINITIONS).toHaveLength(8);
   });
 
   it("lets every built layer be turned on, even when nothing was found", () => {
     const available = (key: string) => LAYER_DEFINITIONS.find((l) => l.key === key)!.isAvailable(null);
-    for (const key of ["emptyFiles", "apiGates", "databases", "externalServices", "servers", "dataPaths"]) {
+    for (const key of ["emptyFiles", "apiGates", "databases", "externalServices", "servers"]) {
       expect(available(key)).toBe(true);
     }
   });
@@ -65,7 +65,6 @@ describe("layers", () => {
     const hasData = (key: string) => LAYER_DEFINITIONS.find((l) => l.key === key)!.hasData!(city);
     expect(hasData("apiGates")).toBe(true);
     expect(hasData("databases")).toBe(true);
-    expect(hasData("dataPaths")).toBe(true);
     expect(hasData("externalServices")).toBe(false);
     expect(hasData("servers")).toBe(false);
   });

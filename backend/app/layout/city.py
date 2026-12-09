@@ -25,6 +25,13 @@ HEIGHT_SQRT_SCALE = 0.4
 FILE_BASE_AREA = 4.0
 FILE_SIZE_FACTOR = 0.25
 EMPTY_FOLDER_AREA = 9.0
+DOC_FILE_STEMS = frozenset(
+    {"readme", "changelog", "changes", "history", "license", "licence", "copying", "notice", "authors", "contributing", "code_of_conduct", "security"}
+)
+
+
+def is_doc_file(name: str) -> bool:
+    return name.lower().split(".")[0] in DOC_FILE_STEMS
 
 
 class LayoutError(ValueError):
@@ -61,6 +68,8 @@ class _Entry:
             return 0.0
         if kind == "empty_file":
             return EMPTY_FILE_HEIGHT
+        if is_doc_file(self.name):
+            return MIN_BUILDING_HEIGHT
         return min(MAX_BUILDING_HEIGHT, MIN_BUILDING_HEIGHT + HEIGHT_SQRT_SCALE * math.sqrt(self.lines))
 
 

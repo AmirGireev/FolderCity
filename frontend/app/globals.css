@@ -418,12 +418,6 @@ input[type="checkbox"] {
   white-space: nowrap;
 }
 
-.city-label.cluster {
-  background: rgba(47, 125, 224, 0.85);
-  border-color: rgba(255, 255, 255, 0.25);
-  font-weight: 600;
-}
-
 .city-label.arch {
   background: rgba(251, 191, 36, 0.95);
   border-color: transparent;

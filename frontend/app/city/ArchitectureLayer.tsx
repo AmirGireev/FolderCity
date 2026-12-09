@@ -29,7 +29,7 @@ export function ArchitectureLayer({ hidden }: { hidden: ReadonlySet<string> }) {
   const selectedAnchor = selectedArchId ? placement.anchors.get(selectedArchId) : undefined;
 
   const segments = useMemo(() => {
-    if (!city || !layers.dataPaths || selectedItem?.kind !== "api") return [];
+    if (!city || !layers.apiGates || selectedItem?.kind !== "api") return [];
     const gate = placement.anchors.get(selectedItem.id);
     const unique = new Map<string, [Vec3, Vec3]>();
     for (const path of findDataPaths(city, selectedItem.id)) {
@@ -48,7 +48,7 @@ export function ArchitectureLayer({ hidden }: { hidden: ReadonlySet<string> }) {
       }
     }
     return [...unique.values()];
-  }, [city, layers.dataPaths, selectedItem, placement, nodesById, hidden]);
+  }, [city, layers.apiGates, selectedItem, placement, nodesById, hidden]);
 
   return (
     <>

@@ -48,9 +48,14 @@ export function InstancedShapes({ shapes, geometry }: { shapes: ArchShape[]; geo
   useFrame(({ clock }) => {
     const mesh = meshRef.current;
     if (!mesh || !mesh.instanceColor || selectedArchId === null) return;
-    const index = shapes.findIndex((shape) => shape.archId === selectedArchId);
-    if (index < 0) return;
-    mesh.setColorAt(index, tint.set(architectureColor(shapes[index].kind)).lerp(WHITE, blinkAmount(clock.elapsedTime * BLINK_SPEED)));
+    const amount = blinkAmount(clock.elapsedTime * BLINK_SPEED);
+    let found = false;
+    shapes.forEach((shape, index) => {
+      if (shape.archId !== selectedArchId) return;
+      mesh.setColorAt(index, tint.set(architectureColor(shape.kind)).lerp(WHITE, amount));
+      found = true;
+    });
+    if (!found) return;
     mesh.instanceColor.needsUpdate = true;
     invalidate();
   });

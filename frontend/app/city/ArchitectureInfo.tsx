@@ -1,26 +1,20 @@
-// Inspector section for architecture elements of the selected file and the presumed data path of a selected gate.
+// Inspector section for the architecture elements of the selected file and the selected element.
 "use client";
 
 import { useMemo } from "react";
 import { ARCH_KIND_LABEL, architectureByFile } from "../../src/city/architecture";
 import { architectureColor } from "../../src/city/colors";
-import { findDataPaths } from "../../src/city/dataPaths";
 import { useCityStore } from "../../src/city/store";
 
 export function ArchitectureInfo({ fileId, extended }: { fileId: string; extended: boolean }) {
   const city = useCityStore((state) => state.city);
   const selectedArchId = useCityStore((state) => state.selectedArchId);
   const archById = useCityStore((state) => state.archById);
-  const showPaths = useCityStore((state) => state.layers.dataPaths);
   const selectArch = useCityStore((state) => state.selectArch);
   const selectAndFly = useCityStore((state) => state.selectAndFly);
 
   const inFile = useMemo(() => (city ? architectureByFile(city).get(fileId) ?? [] : []), [city, fileId]);
   const selected = selectedArchId ? archById.get(selectedArchId) : undefined;
-  const paths = useMemo(
-    () => (city && selected?.kind === "api" ? findDataPaths(city, selected.id) : []),
-    [city, selected],
-  );
 
   const showList = extended && inFile.length > 0;
   if (!showList && !selected) return null;
@@ -52,24 +46,6 @@ export function ArchitectureInfo({ fileId, extended }: { fileId: string; extende
             </button>{" "}
             (line {selected.line})
           </p>
-          {selected.kind === "api" && (
-            <>
-              <h4>Data path ({paths.length})</h4>
-              <p className="note">Found through imports, not through real calls.</p>
-              {!showPaths && <p className="note">Turn on “Data paths” in the layers to see the arcs in the city.</p>}
-              {paths.length === 0 ? (
-                <p className="note">No path to a database found.</p>
-              ) : (
-                <ul>
-                  {paths.map((path, index) => (
-                    <li key={index} className="path" data-testid="data-path">
-                      {[...path.files, path.database.label].join(" → ")}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
-          )}
         </div>
       )}
     </div>

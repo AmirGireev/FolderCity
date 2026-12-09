@@ -9,6 +9,7 @@ import {
   hiddenIds,
   sameSet,
 } from "../src/city/collapse";
+import { NAME_STRIP_DEPTH } from "../src/city/folderName";
 import type { CityModel, CityNode, NodeType } from "../src/types/cityModel";
 
 function make(
@@ -133,6 +134,9 @@ describe("helpers", () => {
     expect(block.id).toBe("big");
     expect(block.dimensions.position.y).toBe(2);
     expect(block.dimensions.width).toBe(38);
+    expect(block.dimensions.position.z + block.dimensions.depth).toBeLessThanOrEqual(
+      folder.dimensions.position.z + folder.dimensions.depth - NAME_STRIP_DEPTH,
+    );
     expect(block.dimensions.height).toBe(index.info.get("big")!.clusterHeight);
   });
 

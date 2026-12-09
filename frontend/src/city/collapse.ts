@@ -1,5 +1,6 @@
 // Decides which folders are shown as one single block, based on camera distance and folder shape.
 import type { CityModel, CityNode } from "../types/cityModel";
+import { NAME_STRIP_DEPTH } from "./folderName";
 import type { Vec3 } from "./geometry";
 import { ancestorIds, childrenByParent, isFolderNode } from "./tree";
 
@@ -143,12 +144,13 @@ export function hiddenIds(collapsed: ReadonlySet<string>, index: CollapseIndex):
 export function clusterNode(folder: CityNode, info: CollapseInfo): CityNode {
   const { position, width, depth, height } = folder.dimensions;
   const inset = Math.min(CLUSTER_INSET, width * 0.25, depth * 0.25);
+  const frontGap = Math.min(NAME_STRIP_DEPTH + inset, depth * 0.4);
   return {
     ...folder,
     dimensions: {
       position: { x: position.x + inset, y: position.y + height, z: position.z + inset },
       width: width - 2 * inset,
-      depth: depth - 2 * inset,
+      depth: depth - inset - frontGap,
       height: info.clusterHeight,
     },
   };

@@ -169,7 +169,7 @@ describe("layers and selection of architecture elements", () => {
 
   it("enables all architecture layers and reports whether they found something", () => {
     const definition = (key: string) => LAYER_DEFINITIONS.find((l) => l.key === key)!;
-    for (const key of ["apiGates", "databases", "externalServices", "servers", "dataPaths"]) {
+    for (const key of ["apiGates", "databases", "externalServices", "servers"]) {
       expect(definition(key).isAvailable(city)).toBe(true);
       expect(definition(key).isAvailable(null)).toBe(true);
       expect(definition(key).hasData!(city)).toBe(true);
@@ -178,13 +178,12 @@ describe("layers and selection of architecture elements", () => {
     const empty = { ...city, architecture: [] };
     expect(definition("apiGates").isAvailable(empty)).toBe(true);
     expect(definition("apiGates").hasData!(empty)).toBe(false);
-    const noDb = { ...city, architecture: architecture.filter((a) => a.kind !== "database") };
-    expect(definition("dataPaths").hasData!(noDb)).toBe(false);
+    expect(LAYER_DEFINITIONS.some((l) => (l.key as string) === "dataPaths")).toBe(false);
   });
 
   it("starts with every architecture layer off", () => {
     const layers = useCityStore.getState().layers;
-    for (const key of ["apiGates", "databases", "externalServices", "servers", "dataPaths"] as const) {
+    for (const key of ["apiGates", "databases", "externalServices", "servers"] as const) {
       expect(layers[key]).toBe(false);
     }
   });

@@ -9,7 +9,6 @@ export const LAYER_KEYS = [
   "databases",
   "externalServices",
   "servers",
-  "dataPaths",
   "errors",
 ] as const;
 export type LayerKey = (typeof LAYER_KEYS)[number];
@@ -43,14 +42,6 @@ export const LAYER_DEFINITIONS: readonly LayerDefinition[] = [
   { key: "databases", label: "Databases", group: "analysis", defaultOn: false, isAvailable: always, hasData: hasArchitecture("database") },
   { key: "externalServices", label: "External services", group: "analysis", defaultOn: false, isAvailable: always, hasData: hasArchitecture("external") },
   { key: "servers", label: "Servers and containers", group: "analysis", defaultOn: false, isAvailable: always, hasData: hasArchitecture("server") },
-  {
-    key: "dataPaths",
-    label: "Data paths",
-    group: "analysis",
-    defaultOn: false,
-    isAvailable: always,
-    hasData: (city) => hasArchitecture("api")(city) && hasArchitecture("database")(city),
-  },
   {
     key: "errors",
     label: "Problems",

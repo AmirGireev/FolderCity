@@ -1,4 +1,4 @@
-// The 3D scene: platforms, buildings, collapsed folder blocks, architecture and findings, edge lines, shadows, grid, folder names and labels.
+// The 3D scene: platforms, buildings, collapsed folder blocks, architecture and findings, edge lines, shadows, grid and folder names.
 "use client";
 
 import { Canvas } from "@react-three/fiber";
@@ -17,12 +17,10 @@ import { CollapseController } from "./CollapseController";
 import { EmptyFolderOutlines } from "./EmptyFolderOutlines";
 import { FolderNames } from "./FolderNames";
 import { InstancedBoxes } from "./InstancedBoxes";
-import { Labels } from "./Labels";
 import { Sun } from "./Sun";
 
 const buildingColor = (node: CityNode) => colorForExtension(node.metrics.extension);
 const emptyFolderColor = () => "#8b949e";
-
 export default function CityScene({ showStats }: { showStats: boolean }) {
   const city = useCityStore((state) => state.city);
   const layers = useCityStore((state) => state.layers);
@@ -54,9 +52,7 @@ export default function CityScene({ showStats }: { showStats: boolean }) {
       emptyFiles: nodes.filter((n) => n.type === "empty_file"),
       emptyFolders: nodes.filter((n) => n.type === "empty_folder"),
       clusters,
-      hidden,
-      openFolders: nodes.filter((n) => n.type === "folder" && !collapsedIds.has(n.id)),
-    };
+      hidden,    };
   }, [city, collapsedIds, collapseIndex]);
 
   const findings = city?.findings;
@@ -130,9 +126,8 @@ export default function CityScene({ showStats }: { showStats: boolean }) {
       )}
       <ArchitectureLayer hidden={scene.hidden} />
       <Suspense fallback={null}>
-        <FolderNames folders={scene.openFolders} />
+        <FolderNames folders={scene.folders} />
       </Suspense>
-      <Labels clusters={scene.clusters} />
       {showStats && <Stats />}
     </Canvas>
   );

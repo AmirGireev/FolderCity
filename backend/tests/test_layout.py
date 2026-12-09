@@ -14,6 +14,7 @@ from app.layout.city import (
     MAX_BUILDING_HEIGHT,
     MIN_BUILDING_HEIGHT,
     PLATFORM_HEIGHT,
+    is_doc_file,
 )
 from app.scan.model import ScanFile, ScanResult
 from fixture_tree import EXPECTED, SCHEMA_DIR
@@ -97,6 +98,15 @@ def test_heights_grow_with_square_root_with_line_counts():
     assert nodes["blank.py"].dimensions.height == EMPTY_FILE_HEIGHT
     assert nodes[""].dimensions.height == PLATFORM_HEIGHT
     assert nodes["gap"].dimensions.height == 0
+
+
+def test_documentation_files_stay_low_however_long_they_are():
+    long_text = "line\n" * 2000
+    nodes = by_path(build_city(make_scan({"README.md": long_text, "docs/CHANGELOG": long_text, "main.py": long_text})))
+    assert nodes["README.md"].dimensions.height == MIN_BUILDING_HEIGHT
+    assert nodes["docs/CHANGELOG"].dimensions.height == MIN_BUILDING_HEIGHT
+    assert nodes["main.py"].dimensions.height == pytest.approx(MIN_BUILDING_HEIGHT + HEIGHT_SQRT_SCALE * math.sqrt(2000))
+    assert is_doc_file("Readme.rst") and not is_doc_file("readme_parser.py")
 
 
 def test_files_without_text_get_the_minimum_height():
